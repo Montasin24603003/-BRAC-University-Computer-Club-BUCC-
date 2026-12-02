@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+{% block title %}Handwritten Prescription Reader — PulseMD AI{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0 0 6px; font-size:1.6rem; font-weight:800; display:flex; align-items:center; gap:10px;">
+      <i class="fa-solid fa-file-prescription" style="color:var(--emerald);"></i>
+      <span data-i18n="rx_page_title">Handwritten Doctor Prescription Reader</span>
+    </h1>
+    <p style="margin:0; color:var(--text-muted); font-size:0.92rem;" data-i18n="rx_page_sub">
+      Upload a photo or PDF of a messy handwritten prescription. PulseMD decodes every medicine, dosage timing (OD/BD/TDS/AC/PC/1+0+1), shows which medicine does which job, side effects, and drug interactions.
+    </p>
+  </div>
+  <button type="button" id="loadSampleRxBtn" class="btn-pm btn-pm-outline">
+    <i class="fa-solid fa-flask"></i> <span data-i18n="rx_sample_btn">Try Sample Messy Prescription</span>
+  </button>
+</div>
+
+<div class="split-workspace">
+  <!-- LEFT: Upload / Input -->
+  <div class="pm-card">
+    <div class="pm-card-head">
+      <h3 class="pm-card-title"><i class="fa-solid fa-camera" style="color:var(--emerald);"></i> Upload Prescription Photo / PDF</h3>
+    </div>
+
+    <form id="rxForm">
+      <div class="pm-dropzone" id="rxDropzone">
+        <input type="file" id="rxFile" name="prescription" accept="image/*,.pdf" hidden>
+        <div style="font-size:2rem; color:var(--emerald); margin-bottom:8px;"><i class="fa-solid fa-file-medical"></i></div>
+        <div style="font-weight:800; font-size:0.95rem;">Drop handwritten prescription photo or PDF here</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Supports JPG, PNG, WEBP, PDF — good lighting improves accuracy</div>
+      </div>
+
+      <div class="pm-preview-box" id="rxPreviewBox">
+        <img id="rxPreviewImg" alt="Prescription preview">
+        <div style="padding:8px 12px; background:var(--bg-surface); font-size:0.8rem; display:flex; justify-content:space-between; align-items:center;">
+          <span id="rxFileName" style="font-weight:700;"></span>
+          <button type="button" id="rxClearBtn" style="background:none; border:none; color:var(--rose); font-weight:700; cursor:pointer;">Remove</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label class="pm-label" for="rxPatient">Patient Name (Optional)</label>
+        <input class="pm-input" type="text" id="rxPatient" name="patient"
+               value="{{ current_user.fullname if current_user else '' }}"
+               placeholder="e.g., Maruf Rahman">
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="pm-label" for="rxPasted">Or Type / Paste Prescription Text / Shorthand</label>
+        <textarea class="pm-textarea" id="rxPasted" name="pasted_text" rows="4"
+                  placeholder="Example:&#10;Rx&#10;1. Tab Augmentin 625mg — 1+0+1 PC x 7 days&#10;2. Cap Omeprazole 20mg — 1+0+0 AC x 14 days&#10;3. Tab Napa Extend 665mg — 1+1+1 SOS for fever"></textarea>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="pm-label" for="rxNotes">Known Allergies / Current Medications (For Interaction Check)</label>
+        <input class="pm-input" type="text" id="rxNotes" name="notes" placeholder="e.g., Penicillin allergy, taking aspirin daily...">
+      </div>
+
+      <button type="submit" id="rxSubmitBtn" class="btn-pm btn-pm-primary" style="width:100%; margin-top:16px; padding:12px;">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="rx_submit_btn">Decode Prescription &amp; Show Each Medicine's Job</span>
+      </button>
+    </form>
+
+    <div id="rxLoading" style="display:none; text-align:center; padding:22px 10px 6px;">
+      <div class="spinner"></div>
+      <div style="margin-top:10px; font-weight:700; font-size:0.9rem;">Reading Doctor Handwriting &amp; Checking Pharmacology...</div>
+      <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Running Multimodal Rx Vision + Hugging Face Medical-NER</div>
+    </div>
+
+    <div id="rxError" style="display:none; margin-top:12px; padding:11px 14px; border-radius:10px; background:rgba(225,29,72,0.1); border:1px solid rgba(225,29,72,0.3); color:var(--rose); font-size:0.85rem; font-weight:600;"></div>
+  </div>
+
+  <!-- RIGHT: Decoded Prescription Output -->
+  <div>
+    <div class="pm-card" id="rxEmpty" style="text-align:center; padding:56px 26px;">
+      <div style="width:68px; height:68px; margin:0 auto 14px; border-radius:20px; background:var(--emerald-soft); color:var(--emerald); display:flex; align-items:center; justify-content:center; font-size:1.85rem;">
+        <i class="fa-solid fa-pills"></i>
+      </div>
+      <h3 style="margin:0 0 8px; font-size:1.18rem;">Ready to Decode Any Doctor's Prescription</h3>
+      <p style="margin:0 auto; max-width:480px; color:var(--text-muted); font-size:0.9rem; line-height:1.6;">
+        Upload a photo of a handwritten prescription—or click <strong>"Try Sample Messy Prescription"</strong> above—to get every medicine decoded with generic names, plain-English timing, purpose, side effects, and safety checks.
+      </p>
+    </div>
+
+    <div id="rxResult" style="display:none;">
+      <!-- Top Summary Card -->
+      <div class="pm-card" style="margin-bottom:18px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:var(--text-muted);">Suspected Diagnosis / Treatment Purpose</div>
+            <h2 id="rxDiagnosis" style="margin:4px 0 8px; font-size:1.45rem; font-weight:800;">—</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <span id="rxLegibility" class="badge-pill b-normal">Clear</span>
+              <span id="rxDoctorMeta" style="font-size:0.82rem; color:var(--text-muted);"></span>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a id="rxPdfBtn" href="#" class="btn-pm btn-pm-primary"><i class="fa-solid fa-file-pdf"></i> Download Schedule PDF</a>
+            <button type="button" id="rxAskDocBtn" class="btn-pm btn-pm-outline"><i class="fa-solid fa-user-doctor"></i> Ask Dr. PulseMD</button>
+          </div>
+        </div>
+        <p id="rxSummary" style="margin:14px 0 0; color:var(--text-body); font-size:0.92rem; line-height:1.6;"></p>
+      </div>
+
+      <!-- QUICK MEDICINE -> EXACT JOB TABLE -->
+      <div class="pm-card" style="margin-bottom:18px; border-color:rgba(124,58,237,0.3);">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title" style="color:var(--violet);">
+            <i class="fa-solid fa-bullseye"></i> <span data-i18n="rx_job_map_title">Quick Summary: Which Medicine Does Which Job</span>
+          </h3>
+        </div>
+        <div class="pm-table-wrap">
+          <table class="pm-table">
+            <thead>
+              <tr><th>Medicine</th><th>Which Job It Does</th><th>Food / Timing</th></tr>
+            </thead>
+            <tbody id="rxJobMapBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Daily Pill Schedule Grid -->
+      <div class="pm-card" style="margin-bottom:18px;">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-clock" style="color:var(--cobalt);"></i> <span data-i18n="rx_sched_title">Easy Daily Medicine Schedule</span></h3>
+        </div>
+        <div class="grid-4" id="rxScheduleGrid"></div>
+      </div>
+
+      <!-- Decoded Medicines List -->
+      <div class="pm-card" style="margin-bottom:18px;">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-capsules" style="color:var(--emerald);"></i> Decoded Medicines &amp; Full Pharmacology Details</h3>
+          <span id="rxMedCount" class="badge-pill b-low">0 Medicines</span>
+        </div>
+        <div id="rxMedCards"></div>
+      </div>
+
+      <!-- Interactions & Pharmacist Questions -->
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="pm-card">
+          <div class="pm-card-head">
+            <h3 class="pm-card-title" style="color:var(--amber);"><i class="fa-solid fa-shield-virus"></i> Safety &amp; Interaction Alerts</h3>
+          </div>
+          <ul class="pm-list" id="rxAlerts"></ul>
+        </div>
+        <div class="pm-card">
+          <div class="pm-card-head">
+            <h3 class="pm-card-title" style="color:var(--rose);"><i class="fa-solid fa-circle-question"></i> Double-Check With Pharmacist</h3>
+          </div>
+          <ul class="pm-list" id="rxPharmQuestions"></ul>
+        </div>
+      </div>
+
+      <!-- Raw Transcription + Hugging Face Medical NER -->
+      <div class="pm-card">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-microchip" style="color:var(--violet);"></i> Raw Transcription &amp; Hugging Face Medical-NER Tags</h3>
+        </div>
+        <pre id="rxRawText" style="background:var(--bg-input); padding:14px; border-radius:11px; font-family:'JetBrains Mono',monospace; font-size:0.8rem; white-space:pre-wrap; margin:0 0 14px; color:var(--text-body);"></pre>
+        <div id="rxNerTags"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const dropzone = document.getElementById("rxDropzone");
+  const fileInput = document.getElementById("rxFile");
+  const previewBox = document.getElementById("rxPreviewBox");
+  const previewImg = document.getElementById("rxPreviewImg");
+  const fileName = document.getElementById("rxFileName");
+  const clearBtn = document.getElementById("rxClearBtn");
+  const form = document.getElementById("rxForm");
+  const submitBtn = document.getElementById("rxSubmitBtn");
+  const loading = document.getElementById("rxLoading");
+  const errEl = document.getElementById("rxError");
+
+  let selectedFile = null;
+  let lastDecoded = null;
+
+  function setFile(f) {
+    if (!f) return;
+    selectedFile = f;
+    fileName.textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+    if (f.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = (e) => { previewImg.src = e.target.result; previewImg.style.display = "block"; };
+      reader.readAsDataURL(f);
+    } else {
+      previewImg.style.display = "none";
+    }
+    previewBox.style.display = "block";
+    dropzone.style.display = "none";
+    errEl.style.display = "none";
+  }
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => { if (fileInput.files.length) setFile(fileInput.files[0]); });
+  ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+  ["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove("dragover"); }));
+  dropzone.addEventListener("drop", e => { if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]); });
+
+  clearBtn.addEventListener("click", () => {
+    selectedFile = null;
+    fileInput.value = "";
+    previewBox.style.display = "none";
+    dropzone.style.display = "block";
+  });
+
+  document.getElementById("loadSampleRxBtn").addEventListener("click", () => {
+    document.getElementById("rxPasted").value =
+      "Dr. A. Karim, MBBS, FCPS (Medicine)\nC/O: Fever x 4d, productive cough, throat pain\nRx\n1. Tab. Azithro 500mg — 1+0+0 PC x 5 days\n2. Cap. Seclo (Omeprazole) 20mg — 1+0+1 AC x 14 days\n3. Tab. Montair 10mg — 0+0+1 HS x 10 days\n4. Tab. Napa Extra (Paracetamol 500mg + Caffeine) — 1+1+1 PC SOS for fever\nAdv: Warm saline gargle, CBC + CXR if fever persists.";
+    document.getElementById("rxPatient").value = "Demo Patient";
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pasted = document.getElementById("rxPasted").value.trim();
+    if (!selectedFile && !pasted) {
+      errEl.textContent = "Please upload a prescription photo/PDF or paste prescription text.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    errEl.style.display = "none";
+    loading.style.display = "block";
+    submitBtn.disabled = true;
+
+    const fd = new FormData();
+    if (selectedFile) fd.append("prescription", selectedFile);
+    fd.append("patient", document.getElementById("rxPatient").value);
+    fd.append("pasted_text", pasted);
+    fd.append("notes", document.getElementById("rxNotes").value);
+    fd.append("lang", getActiveLang());
+
+    try {
+      const resp = await fetch("/api/analyze/prescription", { method: "POST", body: fd });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) throw new Error(json.error || "Could not decode prescription.");
+
+      const d = json.data || {};
+      lastDecoded = d;
+
+      document.getElementById("rxEmpty").style.display = "none";
+      document.getElementById("rxResult").style.display = "block";
+
+      document.getElementById("rxDiagnosis").textContent = d.suspected_diagnosis || "Prescription Decoded";
+      document.getElementById("rxSummary").textContent = d.prescription_summary || "";
+      document.getElementById("rxDoctorMeta").textContent = d.doctor_and_date ? `Prescriber / Date: ${d.doctor_and_date}` : "";
+      const legEl = document.getElementById("rxLegibility");
+      legEl.textContent = `Legibility: ${d.overall_legibility || "Evaluated"}`;
+      legEl.className = `badge-pill ${badgeClass(d.overall_legibility)}`;
+      document.getElementById("rxPdfBtn").href = json.pdf_url || "/download";
+
+      // Schedule grid
+      const sched = d.daily_schedule || {};
+      const slots = [
+        { key: "morning", label: PulseI18n.t("slot_morning"), icon: "fa-sun", color: "#d97706" },
+        { key: "afternoon", label: PulseI18n.t("slot_afternoon"), icon: "fa-cloud-sun", color: "#0284c7" },
+        { key: "evening", label: PulseI18n.t("slot_evening"), icon: "fa-sunset", color: "#ea580c" },
+        { key: "night", label: PulseI18n.t("slot_night"), icon: "fa-moon", color: "#6366f1" }
+      ];
+      const schedGrid = document.getElementById("rxScheduleGrid");
+      schedGrid.innerHTML = "";
+      slots.forEach(s => {
+        const items = sched[s.key] || [];
+        const box = document.createElement("div");
+        box.className = "schedule-slot";
+        box.innerHTML = `
+          <div style="font-weight:800; font-size:0.84rem; margin-bottom:8px; color:${s.color};">
+            <i class="fa-solid ${s.icon}"></i> ${s.label}
+          </div>
+          ${items.length ? `<ul class="pm-list" style="padding-left:15px; font-size:0.8rem;">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : `<div style="font-size:0.78rem; color:var(--text-muted);">—</div>`}
+        `;
+        schedGrid.appendChild(box);
+      });
+
+      // Medicine Cards + Quick Medicine -> Exact Job Map
+      const meds = d.medicines || [];
+      document.getElementById("rxMedCount").textContent = `${meds.length} Medicine${meds.length === 1 ? "" : "s"}`;
+      const jobMapBody = document.getElementById("rxJobMapBody");
+      jobMapBody.innerHTML = "";
+      meds.forEach((m) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${m.brand_or_name || "—"}</strong><div style="font-size:0.76rem; color:var(--emerald);">${m.generic_composition || ""}</div></td>
+          <td><strong>${m.exact_job_short || m.what_it_treats || "—"}</strong></td>
+          <td><span class="badge-pill b-low">${m.food_instruction || "Follow Label"}</span></td>
+        `;
+        jobMapBody.appendChild(tr);
+      });
+      const medWrap = document.getElementById("rxMedCards");
+      medWrap.innerHTML = "";
+      meds.forEach((m, i) => {
+        const confLow = (m.legibility_confidence || "").toLowerCase().includes("low");
+        const card = document.createElement("div");
+        card.className = "med-card";
+        card.style.borderLeftColor = confLow ? "var(--rose)" : "var(--emerald)";
+        card.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <div>
+              <div style="font-size:1.05rem; font-weight:800;">${i + 1}. ${m.brand_or_name || "Unknown Medicine"}</div>
+              <div style="font-size:0.82rem; color:var(--emerald); font-weight:700;">
+                Generic: ${m.generic_composition || "—"} &nbsp;·&nbsp; <span style="color:var(--cobalt);">${m.drug_class || "Medication"}</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start;">
+              <span class="badge-pill b-low">${m.food_instruction || "Follow Label"}</span>
+              <span class="badge-pill ${confLow ? "b-critical" : "b-normal"}">${m.legibility_confidence || "High"}</span>
+            </div>
+          </div>
+          <div style="font-size:0.82rem; font-family:'JetBrains Mono',monospace; color:var(--text-muted); margin-bottom:8px;">
+            Written as: "${m.written_as || "—"}"
+          </div>
+          <div style="background:var(--bg-surface); border:1px solid var(--border-light); border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.88rem;">
+            <strong><i class="fa-solid fa-clock" style="color:var(--cobalt);"></i> How to Take:</strong> ${m.dosage_and_timing || "As directed"} <strong>(${m.duration || "Check duration"})</strong>
+          </div>
+          <div class="grid-2" style="gap:10px; font-size:0.85rem; color:var(--text-body);">
+            <div><strong>What It Treats:</strong> ${m.what_it_treats || "—"}<br><br><strong>How It Works:</strong> ${m.how_it_works || "—"}</div>
+            <div><strong style="color:var(--amber);">Side Effects &amp; Warnings:</strong> ${m.side_effects_and_warnings || "—"}</div>
+          </div>
+        `;
+        medWrap.appendChild(card);
+      });
+
+      const fillUl = (id, arr) => {
+        const ul = document.getElementById(id);
+        ul.innerHTML = "";
+        (arr && arr.length ? arr : ["None flagged."]).forEach(x => {
+          const li = document.createElement("li"); li.textContent = x; ul.appendChild(li);
+        });
+      };
+      fillUl("rxAlerts", d.interactions_and_safety_alerts);
+      fillUl("rxPharmQuestions", d.questions_for_pharmacist);
+
+      document.getElementById("rxRawText").textContent = d.raw_transcription || "—";
+
+      const nerWrap = document.getElementById("rxNerTags");
+      nerWrap.innerHTML = "";
+      (d.hf_entities || []).forEach(e => {
+        const chip = document.createElement("span");
+        chip.className = "ner-chip";
+        chip.innerHTML = `${e.entity} <span>${e.category}</span>`;
+        nerWrap.appendChild(chip);
+      });
+
+      document.getElementById("rxResult").scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      errEl.textContent = `Error: ${err.message}`;
+      errEl.style.display = "block";
+    } finally {
+      loading.style.display = "none";
+      submitBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("rxAskDocBtn").addEventListener("click", () => {
+    if (!lastDecoded) return;
+    const names = (lastDecoded.medicines || []).map(m => `${m.brand_or_name} (${m.generic_composition})`).join(", ");
+    sessionStorage.setItem("pulsemd-context", `Prescription Decoded — Diagnosis: ${lastDecoded.suspected_diagnosis}. Medicines: ${names}. Summary: ${lastDecoded.prescription_summary}`);
+    window.location.href = "/doctor";
+  });
+})();
+</script>
+{% endblock %}

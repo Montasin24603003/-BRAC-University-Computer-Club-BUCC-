@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Create Account — PulseMD AI{% endblock %}
+
+{% block content %}
+<div style="max-width:450px; margin:20px auto;">
+  <div class="pm-card">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div class="pm-logo" style="margin:0 auto 12px; width:48px; height:48px;"><i class="fa-solid fa-user-plus"></i></div>
+      <h2 style="margin:0 0 4px; font-weight:800;">Create PulseMD Account</h2>
+      <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Save prescriptions, AMR antibiograms &amp; diagnostic history</p>
+    </div>
+    {% if error %}
+      <div style="margin-bottom:14px; padding:10px 13px; border-radius:10px; background:rgba(225,29,72,0.1); color:var(--rose); font-size:0.84rem; font-weight:600;">{{ error }}</div>
+    {% endif %}
+    <form method="POST" action="/register">
+      <div style="margin-bottom:12px;"><label class="pm-label">Full Name</label><input class="pm-input" name="fullname" required placeholder="Your full name"></div>
+      <div style="margin-bottom:12px;"><label class="pm-label">Email</label><input class="pm-input" type="email" name="email" required placeholder="you@example.com"></div>
+      <div style="margin-bottom:12px;"><label class="pm-label">Role</label><select class="pm-select" name="role"><option value="patient">Patient</option><option value="clinician">Clinician / Researcher</option></select></div>
+      <div style="margin-bottom:18px;"><label class="pm-label">Password (min 6 chars)</label><input class="pm-input" type="password" name="password" required minlength="6" placeholder="••••••••"></div>
+      <button type="submit" class="btn-pm btn-pm-primary" style="width:100%; padding:12px;">Create Account</button>
+    </form>
+    <div style="text-align:center; margin-top:16px; font-size:0.85rem; color:var(--text-muted);">
+      Already have an account? <a href="/login" style="color:var(--emerald); font-weight:700;">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

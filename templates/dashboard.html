@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Clinical Analytics Dashboard — PulseMD AI{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0 0 4px; font-size:1.58rem; font-weight:800;">PulseMD Analytics Dashboard</h1>
+    <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Live statistics across Prescriptions, AMR Antibiograms, Brain MRI, Chest X-Ray, Fractures, ECG &amp; Blood Labs.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="/prescription" class="btn-pm btn-pm-primary"><i class="fa-solid fa-file-prescription"></i> Decode Rx</a>
+    <a href="/amr" class="btn-pm btn-pm-outline"><i class="fa-solid fa-bacteria"></i> AMR Report</a>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:22px;">
+  <div class="kpi-tile"><div class="kpi-label">Total Reports</div><div class="kpi-num">{{ stats.total_reports }}</div></div>
+  <div class="kpi-tile"><div class="kpi-label">High / Critical Alerts</div><div class="kpi-num" style="color:var(--rose);">{{ stats.high_risk_count }}</div></div>
+  <div class="kpi-tile"><div class="kpi-label">Mean Confidence</div><div class="kpi-num" style="color:var(--emerald);">{{ stats.avg_confidence }}%</div></div>
+  <div class="kpi-tile"><div class="kpi-label">AI Physician Consults</div><div class="kpi-num" style="color:var(--cobalt);">{{ stats.total_consults }}</div></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:22px;">
+  <div class="pm-card">
+    <div class="pm-card-head"><h3 class="pm-card-title"><i class="fa-solid fa-chart-column" style="color:var(--cobalt);"></i> Findings &amp; Diseases Breakdown</h3></div>
+    <div style="height:270px;"><canvas id="diseaseChart"></canvas></div>
+  </div>
+  <div class="pm-card">
+    <div class="pm-card-head"><h3 class="pm-card-title"><i class="fa-solid fa-chart-pie" style="color:var(--emerald);"></i> Reports by Clinical Module</h3></div>
+    <div style="height:270px;"><canvas id="modalityChart"></canvas></div>
+  </div>
+</div>
+
+<div class="pm-card">
+  <div class="pm-card-head" style="flex-wrap:wrap;">
+    <h3 class="pm-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--emerald);"></i> Recent Reports</h3>
+    <input class="pm-input" id="dashSearch" placeholder="Search patient, module, or disease..." style="max-width:290px;">
+  </div>
+  <div class="pm-table-wrap">
+    <table class="pm-table">
+      <thead><tr><th>ID</th><th>Patient</th><th>Module</th><th>Finding / Disease</th><th>Confidence</th><th>Priority</th><th>Date</th><th>PDF</th></tr></thead>
+      <tbody id="dashBody">
+        {% for r in stats.recent_reports %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace; color:var(--text-muted);">#{{ r.id }}</td>
+          <td><strong>{{ r.patient }}</strong></td>
+          <td>{{ r.report_type }}</td>
+          <td>{{ r.disease }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;">{{ r.confidence }}%</td>
+          <td><span class="badge-pill {{ 'b-normal' if 'normal' in (r.severity or '').lower() else ('b-critical' if 'crit' in (r.severity or '').lower() else ('b-high' if 'high' in (r.severity or '').lower() else 'b-moderate')) }}">{{ r.severity }}</span></td>
+          <td style="font-size:0.8rem; color:var(--text-muted);">{{ r.created_at }}</td>
+          <td><a href="/api/reports/{{ r.id }}/pdf" class="btn-pm btn-pm-outline" style="padding:5px 10px; font-size:0.75rem;"><i class="fa-solid fa-file-pdf" style="color:var(--rose);"></i> PDF</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">No reports yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const diseases = {{ stats.diseases | tojson }};
+  const modalities = {{ stats.by_modality | tojson }};
+  new Chart(document.getElementById("diseaseChart"), {
+    type: "bar",
+    data: {
+      labels: diseases.length ? diseases.map(d => d.disease.slice(0, 22)) : ["None"],
+      datasets: [{ data: diseases.length ? diseases.map(d => d.total) : [0], backgroundColor: ["#059669", "#2563eb", "#7c3aed", "#d97706", "#e11d48", "#0d9488"], borderRadius: 8 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+  new Chart(document.getElementById("modalityChart"), {
+    type: "doughnut",
+    data: {
+      labels: modalities.length ? modalities.map(m => m.report_type) : ["None"],
+      datasets: [{ data: modalities.length ? modalities.map(m => m.total) : [1], backgroundColor: ["#059669", "#2563eb", "#7c3aed", "#d97706", "#e11d48", "#db2777", "#0d9488"], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "64%", plugins: { legend: { position: "bottom" } } }
+  });
+  document.getElementById("dashSearch").addEventListener("input", function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll("#dashBody tr").forEach(tr => tr.style.display = tr.innerText.toLowerCase().includes(q) ? "" : "none");
+  });
+})();
+</script>
+{% endblock %}

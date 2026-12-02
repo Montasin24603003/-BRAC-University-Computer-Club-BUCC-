@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Medicine-to-Job Clinical Guide — PulseMD AI{% endblock %}
+
+{% block content %}
+<section class="pm-hero" style="padding:28px 30px; margin-bottom:22px;">
+  <div class="pm-hero-eyebrow">
+    <i class="fa-solid fa-pills"></i>
+    <span data-i18n="card_med_title">Medicine-to-Job Clinical Guide</span>
+  </div>
+  <h1 style="font-size:clamp(1.55rem, 2.8vw, 2.2rem);" data-i18n="med_page_title">Which Medicine Works for Which Job?</h1>
+  <p style="margin-bottom:18px;" data-i18n="med_page_sub">
+    Search by disease/symptom (e.g. Fever, Gastric, Cough, UTI, Allergy) OR enter any medicine name (e.g. Napa, Seclo, Augmentin, Monas, Fexo) to see its exact job, timing, and warnings.
+  </p>
+
+  <!-- Live AI Medicine-to-Job Search Box -->
+  <form id="medLookupForm" style="max-width:860px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <button type="button" class="btn-pm btn-pm-primary mode-btn" data-mode="auto" style="padding:7px 13px; font-size:0.8rem;" data-i18n="med_mode_auto">Smart Match (Auto)</button>
+      <button type="button" class="btn-pm btn-pm-outline mode-btn" data-mode="by_job" style="padding:7px 13px; font-size:0.8rem;" data-i18n="med_mode_job">By Disease / Symptom</button>
+      <button type="button" class="btn-pm btn-pm-outline mode-btn" data-mode="by_medicine" style="padding:7px 13px; font-size:0.8rem;" data-i18n="med_mode_name">By Medicine Name</button>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input type="text" id="medQuery" class="pm-input" style="flex:1; min-width:250px; background:var(--bg-surface);"
+             data-i18n-placeholder="med_search_ph"
+             placeholder="Type a symptom (e.g. Acidity, Fever, UTI) OR medicine name (e.g. Seclo, Napa, Azithro)...">
+      <button type="submit" id="medSearchBtn" class="btn-pm btn-pm-primary" style="padding:11px 22px;">
+        <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="med_search_btn">Find Medicine &amp; Exact Job</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Quick Job Filter Chips -->
+  <div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:14px;" id="quickJobChips">
+    {% for cat in categories %}
+      <button type="button" class="btn-pm btn-pm-outline quick-job-chip"
+              data-en="{{ cat.en }}" data-bn="{{ cat.bn }}"
+              style="padding:6px 11px; font-size:0.78rem; background:var(--bg-surface);">
+        <i class="fa-solid {{ cat.icon }}" style="color:var(--emerald);"></i>
+        <span class="chip-label">{{ cat.en }}</span>
+      </button>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Loading & Error -->
+<div id="medLoading" class="pm-card" style="display:none; text-align:center; padding:28px; margin-bottom:20px;">
+  <div class="spinner"></div>
+  <div style="margin-top:10px; font-weight:700; font-size:0.92rem;">Matching Medicines &amp; Clinical Jobs...</div>
+</div>
+
+<div id="medError" style="display:none; margin-bottom:18px; padding:12px 16px; border-radius:12px; background:rgba(225,29,72,0.1); border:1px solid rgba(225,29,72,0.3); color:var(--rose); font-weight:600;"></div>
+
+<!-- AI Lookup Result Panel -->
+<div id="aiMedResult" style="display:none; margin-bottom:26px;">
+  <div class="pm-card" style="margin-bottom:18px; border-color:var(--border-accent);">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px;">
+      <div>
+        <span id="aiMedType" class="badge-pill b-normal" style="margin-bottom:6px;">Medicine Guide</span>
+        <h2 id="aiMedHeadline" style="margin:4px 0 8px; font-size:1.45rem; font-weight:800;">—</h2>
+      </div>
+      <button type="button" id="aiAskDoctorBtn" class="btn-pm btn-pm-outline">
+        <i class="fa-solid fa-user-doctor"></i> <span data-i18n="btn_consult_doc">Consult Dr. PulseMD</span>
+      </button>
+    </div>
+    <p id="aiMedSummary" style="margin:0; color:var(--text-body); font-size:0.94rem; line-height:1.6;"></p>
+    <div id="aiMedNer" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Matched Medicines Table & Cards -->
+  <div class="pm-card" style="margin-bottom:18px;">
+    <div class="pm-card-head">
+      <h3 class="pm-card-title"><i class="fa-solid fa-capsules" style="color:var(--emerald);"></i> <span data-i18n="med_page_title">Which Medicine Works for Which Job?</span></h3>
+    </div>
+    <div id="aiMedCards"></div>
+  </div>
+
+  <div class="grid-3">
+    <div class="pm-card">
+      <h4 style="margin:0 0 8px; color:var(--cobalt);"><i class="fa-solid fa-dna"></i> Why It Happens</h4>
+      <ul class="pm-list" id="aiMedWhy"></ul>
+    </div>
+    <div class="pm-card">
+      <h4 style="margin:0 0 8px; color:var(--emerald);"><i class="fa-solid fa-heart-circle-check"></i> Home &amp; Supportive Care</h4>
+      <ul class="pm-list" id="aiMedCare"></ul>
+    </div>
+    <div class="pm-card" style="border-color:rgba(225,29,72,0.28);">
+      <h4 style="margin:0 0 8px; color:var(--rose);"><i class="fa-solid fa-truck-medical"></i> When to See a Doctor</h4>
+      <ul class="pm-list" id="aiMedRed"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- Built-in Instant Bilingual Everyday Medicine Directory -->
+<div class="pm-card">
+  <div class="pm-card-head" style="flex-wrap:wrap;">
+    <h2 class="pm-card-title" style="font-size:1.15rem;">
+      <i class="fa-solid fa-book-medical" style="color:var(--cobalt);"></i>
+      <span data-i18n="med_browse_title">Instant Everyday Medicine-to-Job Directory</span>
+    </h2>
+    <input type="text" id="dirFilterInput" class="pm-input" style="max-width:300px;" placeholder="Filter Napa, Seclo, Fever, Gastric, UTI...">
+  </div>
+
+  <div class="grid-2" id="directoryGrid"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const DIRECTORY = {{ medicines | tojson }};
+  let activeMode = "auto";
+  let lastAiData = null;
+
+  const dirGrid = document.getElementById("directoryGrid");
+  const dirFilter = document.getElementById("dirFilterInput");
+  const queryInput = document.getElementById("medQuery");
+  const form = document.getElementById("medLookupForm");
+  const searchBtn = document.getElementById("medSearchBtn");
+  const loading = document.getElementById("medLoading");
+  const errEl = document.getElementById("medError");
+  const aiPanel = document.getElementById("aiMedResult");
+
+  function renderDirectory(filterText = "") {
+    const lang = getActiveLang();
+    const isBn = lang === "bn";
+    const q = (filterText || "").trim().toLowerCase();
+
+    // Update quick chip labels to match language
+    document.querySelectorAll(".quick-job-chip").forEach(btn => {
+      const span = btn.querySelector(".chip-label");
+      if (span) span.textContent = isBn ? btn.getAttribute("data-bn") : btn.getAttribute("data-en");
+    });
+
+    const filtered = DIRECTORY.filter(m => {
+      if (!q) return true;
+      const hay = [
+        m.brand_examples, m.generic, m.drug_class, m.drug_class_bn,
+        m.primary_job_en, m.primary_job_bn, (m.jobs_tags || []).join(" ")
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+
+    dirGrid.innerHTML = "";
+    if (!filtered.length) {
+      dirGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:26px; color:var(--text-muted);">No instant match — press <strong>Find Medicine &amp; Exact Job</strong> above to ask PulseMD AI Pharmacologist!</div>`;
+      return;
+    }
+
+    filtered.forEach(m => {
+      const card = document.createElement("div");
+      card.className = "med-card";
+      card.style.marginBottom = "0";
+      card.style.borderLeftColor = m.rx_required ? "var(--cobalt)" : "var(--emerald)";
+      const rxText = m.rx_required
+        ? (isBn ? "প্রেসক্রিপশন আবশ্যক" : "Prescription Required")
+        : (isBn ? "সাধারণ / OTC" : "OTC / General");
+      const jobLbl = isBn ? "মূল কাজ:" : "Exact Job:";
+      const workLbl = isBn ? "যেভাবে কাজ করে:" : "How It Works:";
+      const foodLbl = isBn ? "খাওয়ার নিয়ম:" : "Timing:";
+      const warnLbl = isBn ? "সতর্কতা:" : "Caution:";
+
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+          <div>
+            <div style="font-size:1.02rem; font-weight:800;">${m.generic}</div>
+            <div style="font-size:0.8rem; color:var(--emerald); font-weight:700;">${m.brand_examples}</div>
+          </div>
+          <span class="badge-pill ${m.rx_required ? "b-low" : "b-normal"}">${rxText}</span>
+        </div>
+        <div style="font-size:0.77rem; color:var(--cobalt); font-weight:700; margin-bottom:8px;">
+          ${isBn ? m.drug_class_bn : m.drug_class}
+        </div>
+        <div style="background:var(--bg-surface); border:1px solid var(--border-light); border-radius:10px; padding:9px 11px; margin-bottom:8px; font-size:0.86rem; line-height:1.5;">
+          <strong>${jobLbl}</strong> ${isBn ? m.primary_job_bn : m.primary_job_en}
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-body); line-height:1.5; margin-bottom:5px;">
+          <strong>${workLbl}</strong> ${isBn ? m.how_it_works_bn : m.how_it_works_en}
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-body); margin-bottom:5px;">
+          <strong><i class="fa-solid fa-clock" style="color:var(--cobalt);"></i> ${foodLbl}</strong> ${isBn ? m.food_bn : m.food_en}
+        </div>
+        <div style="font-size:0.8rem; color:var(--amber); font-weight:600;">
+          <strong><i class="fa-solid fa-triangle-exclamation"></i> ${warnLbl}</strong> ${isBn ? m.caution_bn : m.caution_en}
+        </div>
+      `;
+      dirGrid.appendChild(card);
+    });
+  }
+
+  // Mode switcher
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeMode = btn.getAttribute("data-mode");
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.remove("btn-pm-primary");
+        b.classList.add("btn-pm-outline");
+      });
+      btn.classList.remove("btn-pm-outline");
+      btn.classList.add("btn-pm-primary");
+    });
+  });
+
+  // Quick job chips click -> runs live lookup!
+  document.querySelectorAll(".quick-job-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const isBn = getActiveLang() === "bn";
+      const val = isBn ? btn.getAttribute("data-bn") : btn.getAttribute("data-en");
+      queryInput.value = val;
+      dirFilter.value = btn.getAttribute("data-en").split(" ")[0];
+      renderDirectory(dirFilter.value);
+      form.dispatchEvent(new Event("submit"));
+    });
+  });
+
+  dirFilter.addEventListener("input", () => renderDirectory(dirFilter.value));
+
+  window.addEventListener("pulsemd:langchange", () => renderDirectory(dirFilter.value));
+  renderDirectory("");
+
+  const fillUl = (id, arr) => {
+    const ul = document.getElementById(id); ul.innerHTML = "";
+    (arr || []).forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = queryInput.value.trim();
+    if (!q) return;
+
+    errEl.style.display = "none";
+    loading.style.display = "block";
+    searchBtn.disabled = true;
+
+    try {
+      const resp = await fetch("/api/medicines/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, mode: activeMode, lang: getActiveLang() })
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) throw new Error(json.error || "Lookup failed.");
+
+      const d = json.data || {};
+      lastAiData = d;
+      aiPanel.style.display = "block";
+
+      document.getElementById("aiMedType").textContent = d.query_type || "Medicine Match";
+      document.getElementById("aiMedHeadline").textContent = d.headline || q;
+      document.getElementById("aiMedSummary").textContent = d.summary || "";
+
+      const nerWrap = document.getElementById("aiMedNer");
+      nerWrap.innerHTML = "";
+      (d.hf_entities || []).forEach(ent => {
+        const span = document.createElement("span");
+        span.className = "ner-chip";
+        span.innerHTML = `${ent.entity} <span>${ent.category}</span>`;
+        nerWrap.appendChild(span);
+      });
+
+      const cardsWrap = document.getElementById("aiMedCards");
+      cardsWrap.innerHTML = "";
+      const isBn = getActiveLang() === "bn";
+      (d.medicines || []).forEach((m, i) => {
+        const isRx = (m.rx_status || "").toLowerCase().includes("prescrip") || (m.rx_status || "").includes("প্রেসক্রিপশন");
+        const c = document.createElement("div");
+        c.className = "med-card";
+        c.style.borderLeftColor = isRx ? "var(--cobalt)" : "var(--emerald)";
+        c.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <div>
+              <div style="font-size:1.05rem; font-weight:800;">${i + 1}. ${m.generic || m.brand_examples || "Medicine"}</div>
+              <div style="font-size:0.82rem; color:var(--emerald); font-weight:700;">
+                ${m.brand_examples || ""} &nbsp;·&nbsp; <span style="color:var(--cobalt);">${m.drug_class || ""}</span>
+              </div>
+            </div>
+            <span class="badge-pill ${isRx ? "b-low" : "b-normal"}">${m.rx_status || "Clinical Guidance"}</span>
+          </div>
+          <div style="background:var(--bg-surface); border:1px solid var(--border-light); border-radius:10px; padding:10px 12px; margin-bottom:9px; font-size:0.89rem;">
+            <strong><i class="fa-solid fa-bullseye" style="color:var(--emerald);"></i> ${isBn ? "মূল কাজ:" : "Exact Job:"}</strong> ${m.exact_job || "—"}
+          </div>
+          <div class="grid-2" style="gap:10px; font-size:0.84rem; color:var(--text-body);">
+            <div><strong>${isBn ? "যেভাবে কাজ করে:" : "How It Works:"}</strong> ${m.how_it_works || "—"}<br><strong>${isBn ? "খাওয়ার সময়:" : "Food / Timing:"}</strong> ${m.food_timing || "—"}</div>
+            <div><strong style="color:var(--amber);">${isBn ? "সতর্কতা ও পার্শ্বপ্রতিক্রিয়া:" : "Warnings & Side Effects:"}</strong> ${m.warnings || "—"}</div>
+          </div>
+        `;
+        cardsWrap.appendChild(c);
+      });
+
+      fillUl("aiMedWhy", d.why_it_happens);
+      fillUl("aiMedCare", d.non_drug_care);
+      fillUl("aiMedRed", d.when_to_see_doctor);
+      aiPanel.scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      errEl.textContent = `Error: ${err.message}`;
+      errEl.style.display = "block";
+    } finally {
+      loading.style.display = "none";
+      searchBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("aiAskDoctorBtn").addEventListener("click", () => {
+    if (!lastAiData) return;
+    sessionStorage.setItem("pulsemd-context", `Medicine Guide Query: ${lastAiData.headline}. Summary: ${lastAiData.summary}`);
+    window.location.href = "/doctor";
+  });
+})();
+</script>
+{% endblock %}

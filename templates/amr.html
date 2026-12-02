@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}AMR Antibiogram &amp; Disease Report Analyzer — PulseMD AI{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0 0 6px; font-size:1.6rem; font-weight:800; display:flex; align-items:center; gap:10px;">
+      <i class="fa-solid fa-bacteria" style="color:var(--cobalt);"></i>
+      <span data-i18n="amr_page_title">AMR (Antimicrobial Resistance) &amp; Disease Report Analyzer</span>
+    </h1>
+    <p style="margin:0; color:var(--text-muted); font-size:0.92rem;" data-i18n="amr_page_sub">
+      Upload any AMR Culture &amp; Sensitivity / Antibiogram report or clinical medical report (PDF/photo). Identifies what kind of disease/infection it is, decodes Sensitive vs. Resistant antibiotics, and explains why it happens.
+    </p>
+  </div>
+  <button type="button" id="loadSampleAmrBtn" class="btn-pm btn-pm-outline" style="border-color:var(--cobalt); color:var(--cobalt);">
+    <i class="fa-solid fa-vial"></i> <span data-i18n="amr_sample_btn">Try Sample AMR Culture Report</span>
+  </button>
+</div>
+
+<div class="split-workspace">
+  <!-- LEFT INPUT -->
+  <div class="pm-card">
+    <div class="pm-card-head">
+      <h3 class="pm-card-title"><i class="fa-solid fa-file-waveform" style="color:var(--cobalt);"></i> Upload AMR / Clinical Report</h3>
+    </div>
+
+    <form id="amrForm">
+      <div class="pm-dropzone" id="amrDropzone" style="border-color:rgba(37,99,235,0.4); background:var(--cobalt-soft);">
+        <input type="file" id="amrFile" name="report" accept=".pdf,image/*" hidden>
+        <div style="font-size:2rem; color:var(--cobalt); margin-bottom:8px;"><i class="fa-solid fa-file-shield"></i></div>
+        <div style="font-weight:800; font-size:0.95rem;">Drop AMR Antibiogram / Lab PDF or Photo</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Supports Culture &amp; Sensitivity, Microbiology, Pathology, Blood &amp; Biopsy Reports</div>
+      </div>
+
+      <div id="amrFileChip" style="display:none; margin-top:12px; padding:10px 13px; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border-light); justify-content:space-between; align-items:center; font-size:0.84rem;">
+        <span id="amrFileName" style="font-weight:700;"></span>
+        <button type="button" id="amrClearBtn" style="background:none; border:none; color:var(--rose); font-weight:700; cursor:pointer;">Remove</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label class="pm-label" for="amrPatient">Patient Name (Optional)</label>
+        <input class="pm-input" type="text" id="amrPatient" name="patient"
+               value="{{ current_user.fullname if current_user else '' }}" placeholder="e.g., Patient Name">
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="pm-label" for="amrText">Or Paste AMR Culture / Medical Report Text</label>
+        <textarea class="pm-textarea" id="amrText" name="manual_text" rows="5"
+                  placeholder="Paste Culture & Sensitivity results (Organism, S/I/R antibiotics, MIC) OR any clinical/lab report text..."></textarea>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="pm-label" for="amrSymptoms">Patient Symptoms (Optional)</label>
+        <input class="pm-input" type="text" id="amrSymptoms" name="symptoms" placeholder="e.g., Burning urination, fever 38.9°C, flank pain...">
+      </div>
+
+      <button type="submit" id="amrSubmitBtn" class="btn-pm btn-pm-primary" style="width:100%; margin-top:16px; padding:12px;">
+        <i class="fa-solid fa-microscope"></i> Identify Disease &amp; Analyze AMR Susceptibility
+      </button>
+    </form>
+
+    <div id="amrLoading" style="display:none; text-align:center; padding:22px 10px 6px;">
+      <div class="spinner"></div>
+      <div style="margin-top:10px; font-weight:700; font-size:0.9rem;">Analyzing Pathogen, Resistance Genes &amp; Disease Profile...</div>
+      <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Running Clinical Microbiology AI + Hugging Face Medical-NER</div>
+    </div>
+
+    <div id="amrError" style="display:none; margin-top:12px; padding:11px 14px; border-radius:10px; background:rgba(225,29,72,0.1); border:1px solid rgba(225,29,72,0.3); color:var(--rose); font-size:0.85rem; font-weight:600;"></div>
+  </div>
+
+  <!-- RIGHT RESULTS -->
+  <div>
+    <div class="pm-card" id="amrEmpty" style="text-align:center; padding:56px 26px;">
+      <div style="width:68px; height:68px; margin:0 auto 14px; border-radius:20px; background:var(--cobalt-soft); color:var(--cobalt); display:flex; align-items:center; justify-content:center; font-size:1.85rem;">
+        <i class="fa-solid fa-dna"></i>
+      </div>
+      <h3 style="margin:0 0 8px; font-size:1.18rem;">AMR Microbiology &amp; Disease Identification Engine</h3>
+      <p style="margin:0 auto; max-width:500px; color:var(--text-muted); font-size:0.9rem; line-height:1.6;">
+        Upload an Antibiogram / Culture &amp; Sensitivity report or any lab report—or click <strong>"Try Sample AMR Culture Report"</strong>—to identify the exact disease, resistant vs. susceptible drugs, and biological root causes.
+      </p>
+    </div>
+
+    <div id="amrResults" style="display:none;">
+      <!-- Disease Identification Banner -->
+      <div class="pm-card" style="margin-bottom:18px; border-color:rgba(37,99,235,0.35);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <span id="amrCategory" class="badge-pill b-low" style="margin-bottom:8px;">AMR Report</span>
+            <h2 id="amrDisease" style="margin:4px 0 6px; font-size:1.55rem; font-weight:800;">—</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <span id="amrSeverity" class="badge-pill b-high">High</span>
+              <span id="amrDiseaseType" style="font-size:0.84rem; color:var(--text-muted); font-weight:600;"></span>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a id="amrPdfBtn" href="#" class="btn-pm btn-pm-primary"><i class="fa-solid fa-file-pdf"></i> Clinical PDF</a>
+            <button type="button" id="amrAskDocBtn" class="btn-pm btn-pm-outline"><i class="fa-solid fa-user-doctor"></i> Consult AI Doctor</button>
+          </div>
+        </div>
+        <p id="amrSummary" style="margin:14px 0 0; color:var(--text-body); font-size:0.93rem; line-height:1.6;"></p>
+      </div>
+
+      <!-- AMR Pathogen & Susceptibility Section -->
+      <div class="pm-card" id="amrSection" style="margin-bottom:18px; display:none;">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-shield-virus" style="color:var(--cobalt);"></i> Pathogen &amp; Antimicrobial Resistance Profile</h3>
+          <span id="amrPhenotype" class="badge-pill b-critical">ESBL / MDR</span>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="schedule-slot">
+            <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Specimen Source</div>
+            <div id="amrSpecimen" style="font-weight:800; margin-top:4px;">—</div>
+          </div>
+          <div class="schedule-slot">
+            <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Pathogen Isolated</div>
+            <div id="amrPathogen" style="font-weight:800; font-style:italic; color:var(--rose); margin-top:4px;">—</div>
+          </div>
+          <div class="schedule-slot">
+            <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Resistance Pattern</div>
+            <div id="amrResistText" style="font-weight:800; color:var(--amber); margin-top:4px;">—</div>
+          </div>
+        </div>
+
+        <div id="treatmentOptionsCard" style="margin:14px 0 18px; padding:15px 17px; border-radius:12px; border:1px solid rgba(5,150,105,0.3); background:var(--emerald-soft);">
+          <h4 id="treatmentOptionsTitle" style="margin:0 0 8px; font-weight:800;">Options marked susceptible in this report</h4>
+          <div id="treatmentOptionsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          <p id="treatmentOptionsEmpty" style="display:none; margin:8px 0 0;"></p>
+          <p id="treatmentOptionsNotice" style="margin:10px 0 4px; font-size:0.84rem; line-height:1.55;"></p>
+          <p id="treatmentOptionsBasis" style="margin:4px 0 0; font-size:0.76rem; color:var(--text-muted);"></p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div style="padding:12px 14px; border-radius:12px; background:rgba(5,150,105,0.08); border:1px solid rgba(5,150,105,0.28);">
+            <div style="font-size:0.78rem; font-weight:800; color:var(--emerald); margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Effective / Susceptible Options (Physician Review)</div>
+            <div id="amrEffective" style="font-size:0.86rem; font-weight:600;"></div>
+          </div>
+          <div style="padding:12px 14px; border-radius:12px; background:rgba(225,29,72,0.08); border:1px solid rgba(225,29,72,0.28);">
+            <div style="font-size:0.78rem; font-weight:800; color:var(--rose); margin-bottom:6px;"><i class="fa-solid fa-ban"></i> Resistant — Avoid These Antibiotics</div>
+            <div id="amrAvoid" style="font-size:0.86rem; font-weight:600;"></div>
+          </div>
+        </div>
+
+        <div class="pm-table-wrap" id="antibiogramWrap">
+          <table class="pm-table">
+            <thead>
+              <tr>
+                <th>Antibiotic</th>
+                <th>Susceptibility</th>
+                <th>MIC / Zone</th>
+                <th>Clinical Guidance</th>
+              </tr>
+            </thead>
+            <tbody id="antibiogramBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Abnormal Findings Table (for non-AMR or mixed reports) -->
+      <div class="pm-card" id="abnormalCard" style="margin-bottom:18px; display:none;">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-table-list" style="color:var(--violet);"></i> Key Clinical &amp; Lab Findings</h3>
+        </div>
+        <div class="pm-table-wrap">
+          <table class="pm-table">
+            <thead>
+              <tr><th>Marker</th><th>Value</th><th>Reference</th><th>Status</th><th>Meaning</th></tr>
+            </thead>
+            <tbody id="abnormalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Why This Disease & Resistance Happens -->
+      <div class="pm-card" style="margin-bottom:18px; border-color:rgba(5,150,105,0.3);">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title" style="color:var(--emerald);"><i class="fa-solid fa-dna"></i> Why This Disease &amp; Resistance Happens (Pathophysiology)</h3>
+        </div>
+        <div id="amrCauses"></div>
+
+        <div style="margin-top:16px;">
+          <h4 style="margin:0 0 8px; font-size:0.95rem; color:var(--cobalt);"><i class="fa-solid fa-clipboard-check"></i> Physician Step-by-Step Action Plan</h4>
+          <ul class="pm-list" id="amrManage"></ul>
+        </div>
+
+        <div class="redflag-panel">
+          <h4><i class="fa-solid fa-truck-medical"></i> Urgent Warning Signs (Sepsis / Emergency Care)</h4>
+          <ul class="pm-list" id="amrRedFlags"></ul>
+        </div>
+      </div>
+
+      <!-- Detailed Markdown + HF NER -->
+      <div class="pm-card">
+        <div class="pm-card-head">
+          <h3 class="pm-card-title"><i class="fa-solid fa-user-doctor" style="color:var(--cobalt);"></i> Dr. PulseMD Detailed Assessment &amp; Hugging Face Medical-NER</h3>
+        </div>
+        <div id="amrNerTags" style="margin-bottom:14px;"></div>
+        <div class="md-body" id="amrDetailedMd"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const dropzone = document.getElementById("amrDropzone");
+  const fileInput = document.getElementById("amrFile");
+  const chip = document.getElementById("amrFileChip");
+  const chipName = document.getElementById("amrFileName");
+  const clearBtn = document.getElementById("amrClearBtn");
+  const form = document.getElementById("amrForm");
+  const btn = document.getElementById("amrSubmitBtn");
+  const loading = document.getElementById("amrLoading");
+  const errEl = document.getElementById("amrError");
+
+  let selectedFile = null;
+  let lastData = null;
+
+  function setFile(f) {
+    if (!f) return;
+    selectedFile = f;
+    chipName.textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+    chip.style.display = "flex";
+    errEl.style.display = "none";
+  }
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => { if (fileInput.files.length) setFile(fileInput.files[0]); });
+  ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+  ["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove("dragover"); }));
+  dropzone.addEventListener("drop", e => { if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]); });
+  clearBtn.addEventListener("click", () => { selectedFile = null; fileInput.value = ""; chip.style.display = "none"; });
+
+  document.getElementById("loadSampleAmrBtn").addEventListener("click", () => {
+    document.getElementById("amrText").value =
+      "MICROBIOLOGY CULTURE & SENSITIVITY (AMR) REPORT\nSpecimen: Mid-stream Urine\nColony Count: >100,000 CFU/mL\nOrganism Isolated: Escherichia coli (ESBL Positive)\n\nANTIBIOGRAM:\n- Ampicillin: RESISTANT (R) [MIC >=32]\n- Amoxicillin-Clavulanate: INTERMEDIATE (I) [MIC 16]\n- Ceftriaxone: RESISTANT (R) [MIC >=64]\n- Cefixime: RESISTANT (R)\n- Ciprofloxacin: RESISTANT (R) [MIC >=4]\n- Nitrofurantoin: SENSITIVE (S) [MIC <=16]\n- Fosfomycin: SENSITIVE (S)\n- Meropenem: SENSITIVE (S) [MIC <=0.25]\n- Amikacin: SENSITIVE (S) [MIC <=2]";
+    document.getElementById("amrSymptoms").value = "Burning urination, urinary frequency, fever 38.4°C for 3 days";
+    document.getElementById("amrPatient").value = "Demo AMR Patient";
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const txt = document.getElementById("amrText").value.trim();
+    if (!selectedFile && !txt) {
+      errEl.textContent = "Please upload an AMR / clinical report or paste report text.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    errEl.style.display = "none";
+    loading.style.display = "block";
+    btn.disabled = true;
+
+    const fd = new FormData();
+    if (selectedFile) fd.append("report", selectedFile);
+    fd.append("patient", document.getElementById("amrPatient").value);
+    fd.append("manual_text", txt);
+    fd.append("symptoms", document.getElementById("amrSymptoms").value);
+    fd.append("lang", getActiveLang());
+
+    try {
+      const resp = await fetch("/api/analyze/amr", { method: "POST", body: fd });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) throw new Error(json.error || "Analysis failed.");
+
+      const d = json.data || {};
+      lastData = d;
+
+      document.getElementById("amrEmpty").style.display = "none";
+      document.getElementById("amrResults").style.display = "block";
+
+      document.getElementById("amrCategory").textContent = d.report_category || "Clinical Report";
+      document.getElementById("amrDisease").textContent = d.disease_identified || "Report Analyzed";
+      document.getElementById("amrDiseaseType").textContent = d.disease_type || "";
+      const sevEl = document.getElementById("amrSeverity");
+      sevEl.textContent = `${d.severity || "Moderate"} Priority`;
+      sevEl.className = `badge-pill ${badgeClass(d.severity)}`;
+      document.getElementById("amrSummary").textContent = d.executive_summary || "";
+      document.getElementById("amrPdfBtn").href = json.pdf_url || "/download";
+
+      // AMR section
+      const amr = d.amr_details || {};
+      const amrSec = document.getElementById("amrSection");
+      if (amr.is_amr_report || (amr.antibiogram && amr.antibiogram.length)) {
+        amrSec.style.display = "block";
+        document.getElementById("amrSpecimen").textContent = amr.specimen_source || "Not specified";
+        document.getElementById("amrPathogen").textContent = amr.pathogen_detected || "Not specified";
+        document.getElementById("amrResistText").textContent = amr.resistance_phenotype || "Standard";
+        document.getElementById("amrPhenotype").textContent = amr.resistance_phenotype || "AMR Analyzed";
+        document.getElementById("amrEffective").textContent = (amr.effective_options || []).join(", ") || "See table below";
+        document.getElementById("amrAvoid").textContent = (amr.avoid_antibiotics || []).join(", ") || "None listed";
+
+        const tx = d.treatment_options || {};
+        document.getElementById("treatmentOptionsTitle").textContent = tx.title || "Report-grounded options for clinician review";
+        document.getElementById("treatmentOptionsNotice").textContent = tx.notice || "Confirm treatment with a licensed clinician.";
+        document.getElementById("treatmentOptionsBasis").textContent = tx.data_basis || "Based on the uploaded report.";
+        const txList = document.getElementById("treatmentOptionsList");
+        const txEmpty = document.getElementById("treatmentOptionsEmpty");
+        txList.innerHTML = "";
+        const txOptions = tx.options || [];
+        txEmpty.style.display = txOptions.length ? "none" : "block";
+        txEmpty.textContent = tx.empty_notice || "No susceptible options were parsed.";
+        txOptions.forEach(option => {
+          const tag = document.createElement("span");
+          tag.className = "badge-pill b-sensitive";
+          tag.textContent = `${option.antibiotic} — ${option.status}${option.mic_or_zone && option.mic_or_zone !== "—" ? ` (${option.mic_or_zone})` : ""}`;
+          txList.appendChild(tag);
+        });
+
+        const abBody = document.getElementById("antibiogramBody");
+        abBody.innerHTML = "";
+        (amr.antibiogram || []).forEach(ab => {
+          const st = (ab.status || "").toLowerCase();
+          const cls = st.includes("sens") ? "b-sensitive" : (st.includes("inter") ? "b-intermediate" : "b-resistant");
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${ab.antibiotic || ""}</strong></td>
+            <td><span class="badge-pill ${cls}">${ab.status || ""}</span></td>
+            <td style="font-family:'JetBrains Mono',monospace; font-size:0.8rem;">${ab.mic_or_zone || "—"}</td>
+            <td style="color:var(--text-muted); font-size:0.83rem;">${ab.clinical_note || ""}</td>
+          `;
+          abBody.appendChild(tr);
+        });
+      } else {
+        amrSec.style.display = "none";
+      }
+
+      // Abnormal lab findings
+      const findings = d.abnormal_findings || [];
+      const abCard = document.getElementById("abnormalCard");
+      const abTbl = document.getElementById("abnormalBody");
+      abTbl.innerHTML = "";
+      if (findings.length) {
+        abCard.style.display = "block";
+        findings.forEach(f => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${f.marker || ""}</strong></td>
+            <td style="font-family:'JetBrains Mono',monospace;">${f.value || ""}</td>
+            <td style="color:var(--text-muted);">${f.reference || "—"}</td>
+            <td><span class="badge-pill ${badgeClass(f.status)}">${f.status || ""}</span></td>
+            <td style="color:var(--text-muted); font-size:0.83rem;">${f.meaning || ""}</td>
+          `;
+          abTbl.appendChild(tr);
+        });
+      } else {
+        abCard.style.display = "none";
+      }
+
+      // Why it happens
+      const cWrap = document.getElementById("amrCauses");
+      cWrap.innerHTML = "";
+      (d.why_it_happens || []).forEach(c => {
+        const div = document.createElement("div");
+        div.className = "cause-card";
+        div.textContent = c;
+        cWrap.appendChild(div);
+      });
+
+      const fillUl = (id, arr) => {
+        const ul = document.getElementById(id);
+        ul.innerHTML = "";
+        (arr || []).forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+      };
+      fillUl("amrManage", d.how_to_manage);
+      fillUl("amrRedFlags", d.red_flags);
+
+      const nerWrap = document.getElementById("amrNerTags");
+      nerWrap.innerHTML = "";
+      (d.hf_entities || []).forEach(e => {
+        const chip = document.createElement("span");
+        chip.className = "ner-chip";
+        chip.innerHTML = `${e.entity} <span>${e.category}</span>`;
+        nerWrap.appendChild(chip);
+      });
+
+      document.getElementById("amrDetailedMd").innerHTML = renderMd(d.detailed_markdown || "");
+      document.getElementById("amrResults").scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      errEl.textContent = `Error: ${err.message}`;
+      errEl.style.display = "block";
+    } finally {
+      loading.style.display = "none";
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("amrAskDocBtn").addEventListener("click", () => {
+    if (!lastData) return;
+    sessionStorage.setItem("pulsemd-context", `AMR / Disease Report Result: ${lastData.disease_identified} (${lastData.disease_type}). Summary: ${lastData.executive_summary}`);
+    window.location.href = "/doctor";
+  });
+})();
+</script>
+{% endblock %}
