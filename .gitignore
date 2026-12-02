@@ -30,3 +30,5 @@ static/uploads/*
 !static/uploads/.gitkeep
 .vercel
 node_modules/
+
+.vercel
