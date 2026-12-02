@@ -19,7 +19,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 from utils.disease_knowledge import get_disease_knowledge
-from utils.clinical_ai import generate_scan_doctor_note
+from utils.clinical_ai import generate_scan_doctor_note, classify_medical_image_vision
 
 _LOCK = threading.Lock()
 _HF_CACHE = {}
@@ -196,10 +196,13 @@ def _run_hf_inference_api(modality: str, image_path: str):
         return None
     repo = cfg["repo"]
     api_url = f"https://router.huggingface.co/hf-inference/models/{repo}"
-    headers = {}
     hf_token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
-    if hf_token:
-        headers["Authorization"] = f"Bearer {hf_token}"
+    if not hf_token:
+        return None
+    headers = {
+        "Authorization": f"Bearer {hf_token}",
+        "Content-Type": "image/jpeg",
+    }
 
     with open(image_path, "rb") as f:
         img_bytes = f.read()
@@ -306,10 +309,21 @@ def warmup_hf_models_async():
 
 
 def _run_hf_inference(modality: str, image_path: str):
-    """Run Hugging Face Vision Transformer locally, or via HF Inference API on Vercel."""
+    """Run Hugging Face Vision Transformer locally, or HF Inference API, or Cloud Vision fallback."""
     bundle = _load_hf_model(modality)
-    if not bundle:
-        return _run_hf_inference_api(modality, image_path)
+    if bundle:
+        pass
+    else:
+        api_res = _run_hf_inference_api(modality, image_path)
+        if api_res:
+            return api_res
+        cloud_classes = {
+            "mri": ["Glioma", "Meningioma", "No Tumor", "Pituitary"],
+            "xray": ["Normal", "Pneumonia"],
+            "fracture": ["Fractured", "Not Fractured"],
+            "ecg": ["Normal", "Abnormal Heartbeat", "Myocardial Infarction", "Post MI History"],
+        }
+        return classify_medical_image_vision(modality.upper(), image_path, cloud_classes.get(modality, ["Normal"]))
 
     torch = bundle["torch"]
     processor = bundle["processor"]

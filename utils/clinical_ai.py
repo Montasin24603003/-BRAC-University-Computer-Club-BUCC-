@@ -529,6 +529,67 @@ def _local_parse_amr_fallback(text: str, raw_note: str = "", lang: str = "en") -
     }
 
 
+def classify_medical_image_vision(modality: str, image_path: str, classes: list) -> dict:
+    """
+    Cloud Vision fallback classifier for serverless environments (e.g. Vercel)
+    when local PyTorch/Transformers and HF_TOKEN are unavailable.
+    """
+    cls_str = ", ".join(classes)
+    prompt = f"""
+You are a Senior Radiologist & Medical Imaging AI performing {modality} classification.
+Examine the attached medical image carefully and classify it into ONE of these exact classes:
+[{cls_str}]
+
+Return ONLY a strictly valid JSON object (no markdown fences):
+{{
+  "prediction": "<one exact class name from the list above>",
+  "confidence": <number 0-100 representing probability of the top class>,
+  "probabilities": {{
+    "<class_1>": <percent 0-100>,
+    "<class_2>": <percent 0-100>
+  }}
+}}
+Ensure all probabilities in "probabilities" are for the exact classes [{cls_str}] and sum to 100.
+"""
+    raw = ask_clinical_ai(
+        prompt,
+        system_instruction="You are a board-certified radiologist and medical imaging specialist. Analyze the image objectively and return strictly valid JSON.",
+        file_path=image_path,
+        json_mode=True,
+    )
+    try:
+        parsed = _extract_json(raw)
+        if not isinstance(parsed, dict) or "prediction" not in parsed:
+            raise ValueError("Invalid classification JSON")
+        pred = str(parsed["prediction"]).strip()
+        probs = parsed.get("probabilities") or {}
+        clean_probs = {}
+        for c in classes:
+            val = probs.get(c, 0.0)
+            try:
+                clean_probs[c] = round(float(val), 2)
+            except Exception:
+                clean_probs[c] = 0.0
+        if pred not in classes:
+            # Fuzzy match to nearest canonical class
+            for c in classes:
+                if c.lower() in pred.lower() or pred.lower() in c.lower():
+                    pred = c
+                    break
+            else:
+                pred = max(clean_probs, key=clean_probs.get) if any(clean_probs.values()) else classes[0]
+        conf = round(float(parsed.get("confidence") or clean_probs.get(pred, 85.0)), 2)
+        return {
+            "prediction": pred,
+            "confidence": conf,
+            "probabilities": clean_probs,
+            "model_used": "PulseMD Cloud Vision AI (Gemini 2.5 Flash)",
+        }
+    except Exception as exc:
+        print(f"[Cloud Vision Classifier Error] {exc}")
+        return None
+
+
 def generate_scan_doctor_note(
     modality: str,
     prediction: str,
