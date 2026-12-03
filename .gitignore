@@ -1,34 +1,6 @@
-# Python & Virtual Environment
-.venv/
-venv/
-env/
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Secrets & Local Databases
-.env
-*.db
-*.sqlite
-*.sqlite3
-
-# Large ML Models & Training Datasets (>100MB GitHub limit / >250MB Vercel limit)
-ai/*.keras
-models/*.keras
-*.h5
-*.onnx
-*.pt
-*.safetensors
-dataset/
-dataset_ecg/
-dataset_fracture/
-dataset_xray/
-
-# Generated Uploads, Reports & Caches
-reports/*.pdf
-static/uploads/*
-!static/uploads/.gitkeep
-.vercel
 node_modules/
-
-.vercel
+dist/
+*.tsbuildinfo
+.vercel/
+.env*
+!.env.example
