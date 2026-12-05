@@ -38,7 +38,7 @@ export function HeroSplit() {
         <div className="kb-hero-visual relative mx-auto w-full max-w-[570px] lg:ml-auto">
           <div className="kb-image-halo absolute -inset-5 rounded-[2.4rem] bg-emerald-300/10 blur-2xl" />
           <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-[#173b29] p-2 shadow-2xl shadow-black/35">
-            <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1300&q=88" alt="Green agricultural fields in Bangladesh at sunrise" className="h-[400px] w-full rounded-[1.55rem] object-cover sm:h-[490px]" />
+            <img src="/assets/hero-banner.jpg" alt="Rice and mustard fields in rural Bangladesh" className="h-[400px] w-full rounded-[1.55rem] object-cover sm:h-[490px]" />
             <div className="absolute inset-2 rounded-[1.55rem] bg-gradient-to-t from-[#081c13]/75 via-transparent to-[#081c13]/5" />
             <div className="absolute bottom-7 left-7 right-7 flex items-end justify-between gap-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-lime-200">Rooted in Bangladesh</p><p className="mt-1 text-xl font-bold">Every field has a story.</p></div>

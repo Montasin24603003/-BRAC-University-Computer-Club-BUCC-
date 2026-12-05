@@ -65,6 +65,8 @@ export interface LiveWeatherTelemetry {
   pm25: number | null;
   daily: DailyForecast[];
   fetchedAt: string;
+  source?: string;
+  isFallback?: boolean;
 }
 
 export interface RegionQuickWeather {

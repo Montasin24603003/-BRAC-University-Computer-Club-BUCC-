@@ -116,6 +116,51 @@ export async function fetchPointTelemetry(
       hour: '2-digit',
       minute: '2-digit',
     }),
+    source: 'Open-Meteo Forecast & Air Quality API',
+    isFallback: false,
+  };
+}
+
+export function getSamplePointTelemetry(lat: number, lng: number): LiveWeatherTelemetry {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    return {
+      date: iso,
+      dayName: getShortDayName(iso, i),
+      tempMax: 27 + (i % 3),
+      tempMin: 17 + (i % 2),
+      rainSum: i === 3 ? 4.2 : 0,
+      rainProb: i === 3 ? 40 : 10,
+      evapotranspiration: 3.1,
+      uvMax: 5.8,
+      weatherCode: i === 3 ? 61 : 1,
+    };
+  });
+  return {
+    lat,
+    lng,
+    elevation: 14,
+    temperature: 23.5,
+    apparentTemperature: 24.0,
+    humidity: 72,
+    precipitation: 0,
+    windSpeed: 6.2,
+    surfacePressure: 1014,
+    cloudCover: 20,
+    weatherCode: 1,
+    weatherLabel: 'Partly Cloudy (Sample)',
+    soilTemp0cm: 21.8,
+    soilMoisture: 0.24,
+    evapotranspiration: 3.1,
+    uvIndex: 4.5,
+    aqi: null,
+    pm25: null,
+    daily: days,
+    fetchedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+    source: 'Offline Sample Baseline (No Live Connection)',
+    isFallback: true,
   };
 }
 

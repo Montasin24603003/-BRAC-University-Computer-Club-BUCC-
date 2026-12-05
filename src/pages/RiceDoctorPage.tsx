@@ -7,6 +7,7 @@ import { fetchPointTelemetry } from '../services/weatherApi';
 import { generateAgriAdvisory } from '../services/agriAdvisor';
 import { LiveWeatherTelemetry } from '../types/agri';
 import { requestRiceDiagnosis, RiceReport, saveRiceReport } from '../services/riceReports';
+import { CROP_GUIDELINES, DIVISION_SOIL_PROFILES, type CropId } from '../friendProject/data/agricultureData';
 
 const BRRI_RICE_SOLUTION='https://ricesolution.brri.gov.bd/';
 const DISTRICTS:Record<string,string[]>={
@@ -28,6 +29,10 @@ const inputClass='mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3
 
 export function RiceDoctorPage(){
   const [language,setLanguage]=useState<'en'|'bn'>('bn');
+  const [selectedCrop,setSelectedCrop]=useState<CropId>(()=>{
+    const requested=new URLSearchParams(window.location.hash.split('?')[1]||'').get('crop') as CropId|null;
+    return requested && requested in CROP_GUIDELINES ? requested : 'boro-rice';
+  });
   const [sendToModel,setSendToModel]=useState(false);
   const bn=language==='bn';
   const [division,setDivision]=useState('Dhaka'); const [district,setDistrict]=useState('Dhaka'); const [stage,setStage]=useState(STAGES[0]);
@@ -63,6 +68,8 @@ export function RiceDoctorPage(){
   function toggleSymptom(value:string){setSymptoms(items=>items.includes(value)?items.filter(x=>x!==value):[...items,value]);}
 
   const advisory=telemetry?generateAgriAdvisory(telemetry,weatherRegion):null;
+  const cropGuide=CROP_GUIDELINES[selectedCrop];
+  const soilProfile=DIVISION_SOIL_PROFILES[division.toLowerCase() as keyof typeof DIVISION_SOIL_PROFILES];
 
   async function submitReport(e:FormEvent){
     e.preventDefault(); setError(''); setSaved(null); setDiagnosisMessage('');
@@ -86,6 +93,16 @@ export function RiceDoctorPage(){
       <div className="flex flex-wrap gap-3"><Link to="/surveillance" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/15"><Activity className="h-4 w-4"/> {bn?'পোকা নজরদারি':'Pest e-surveillance'}</Link><a href={BRRI_RICE_SOLUTION} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-lime-300 px-4 py-2.5 text-xs font-extrabold text-[#123b27] hover:bg-lime-200">{bn?'ব্রি ধান সুরক্ষা খুলুন':'Open official BRRI Rice Solution'} <ArrowRight className="h-4 w-4"/></a></div>
     </PageHeader>
     <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
+      <div className="mb-7 grid gap-5 rounded-2xl border border-emerald-900/10 bg-[#f3f8ef] p-5 sm:p-6 lg:grid-cols-[.8fr_1.2fr]">
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-emerald-700">{bn?'ফসল ডাক্তার':'CROP DOCTOR'}</p><h2 className="mt-2 text-xl font-extrabold text-[#142b1e]">{bn?'ফসল, মৌসুম ও চাষের সময় জানুন':'Crop guidance for your area'}</h2><p className="mt-1 text-xs leading-5 text-slate-600">{bn?'ফসল বেছে নিলে উপযুক্ত মৌসুম, বপন ও কাটার সময় এবং এলাকার মাটির পরামর্শ দেখুন।':'Select a crop for its season, planting and harvest windows, and locally relevant soil guidance.'}</p>
+          <label className="mt-4 block text-xs font-bold text-slate-700">{bn?'ফসল বাছুন':'Choose crop'}<select value={selectedCrop} onChange={e=>setSelectedCrop(e.target.value as CropId)} className={inputClass}>{Object.values(CROP_GUIDELINES).map(item=><option key={item.id} value={item.id}>{item.emoji} {item.name[bn?'bn':'en']}</option>)}</select></label>
+          <label className="mt-3 block text-xs font-bold text-slate-700">{bn?'বিভাগ':'Division'}<select value={division} onChange={e=>{setDivision(e.target.value);setDistrict(DISTRICTS[e.target.value]?.[0]??'');}} className={inputClass}>{DIVISIONS.map(item=><option key={item}>{item}</option>)}</select></label>
+        </div>
+        <div className="rounded-xl border border-white bg-white p-4 sm:p-5"><div className="flex items-center gap-3"><span className="text-4xl">{cropGuide.emoji}</span><div><h3 className="text-lg font-extrabold text-[#142b1e]">{cropGuide.name[bn?'bn':'en']}</h3><p className="text-xs font-semibold text-emerald-800">{cropGuide.season[bn?'bn':'en']}</p></div></div>
+          <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-[#f6f8f3] p-3"><span className="text-[10px] text-slate-500">{bn?'বপনের সময়':'Planting window'}</span><b className="mt-1 block text-xs">{cropGuide.plantingWindow[bn?'bn':'en']}</b></div><div className="rounded-xl bg-[#f6f8f3] p-3"><span className="text-[10px] text-slate-500">{bn?'ফসল কাটার সময়':'Harvest window'}</span><b className="mt-1 block text-xs">{cropGuide.harvestWindow[bn?'bn':'en']}</b></div><div className="rounded-xl bg-[#f6f8f3] p-3"><span className="text-[10px] text-slate-500">{bn?'সময়কাল':'Time frame'}</span><b className="mt-1 block text-xs">{cropGuide.durationDays}</b></div><div className="rounded-xl bg-[#f6f8f3] p-3"><span className="text-[10px] text-slate-500">pH</span><b className="mt-1 block text-xs">{soilProfile.ph} · {cropGuide.idealPh}</b></div></div>
+          <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-950">{soilProfile.localTip[bn?'bn':'en']} {cropGuide.weatherImpact.adaptation[bn?'bn':'en']}</p><p className="mt-2 text-[10px] text-slate-500">{bn?'মাটির তথ্য বিভাগীয় অনুমান; জমি পরীক্ষা ও স্থানীয় কৃষি কর্মকর্তার পরামর্শ নিন।':'Soil figures are division-level estimates; test your field and confirm with local extension staff.'}</p>
+        </div>
+      </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-3">{[{n:'1',title:bn?'গাছের ছবি তুলুন':'Photograph the plant',desc:bn?'আক্রান্ত ধানের সর্বোচ্চ ৫টি পরিষ্কার ছবি দিন।':'Add up to five clear images of the affected rice.'},{n:'2',title:bn?'মাঠের তথ্য যোগ করুন':'Add field context',desc:bn?'জেলা, ধানের পর্যায় ও লক্ষণ নির্বাচন করুন।':'Choose your district, crop stage and symptoms.'},{n:'3',title:bn?'প্রতিবেদন সংরক্ষণ করুন':'Save or get a diagnosis',desc:bn?'এই ডিভাইসে রাখুন বা যুক্ত AI সেবা ব্যবহার করুন।':'Store the report locally, or use an AI service if connected.'}].map(item=><div key={item.n} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-extrabold text-emerald-800">{item.n}</span><div><p className="text-xs font-extrabold text-[#142b1e]">{item.title}</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{item.desc}</p></div></div>)}</div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_.75fr]">

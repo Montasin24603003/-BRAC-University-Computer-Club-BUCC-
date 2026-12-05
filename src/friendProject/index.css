@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", "Noto Sans Bengali", Georgia, serif;
+  --font-sans: "Inter", "Hind Siliguri", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #141a13;
+  }
+}
+
+/* Apple Liquid Glass Design System */
+.liquid-glass-nav {
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-glass-nav-scrolled {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 12px 40px -10px rgba(20, 35, 16, 0.12),
+    0 2px 8px -2px rgba(20, 35, 16, 0.05),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 0 rgba(72, 92, 17, 0.08);
+}
+
+.liquid-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(246, 250, 243, 0.56) 100%
+  );
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 18px 45px -15px rgba(20, 38, 15, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 24px 0 rgba(255, 255, 255, 0.25);
+}
+
+.liquid-glass-pill {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 4px 16px -4px rgba(20, 38, 15, 0.1),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Organic Animations for Realistic Photos & Illustrated Scenes */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-1%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes swayGentle {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes floatSoft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes rainDrop {
+  0% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 20s ease-in-out infinite;
+}
+
+.animate-sway {
+  transform-origin: bottom center;
+  animation: swayGentle 4.2s ease-in-out infinite;
+}
+
+.animate-float-soft {
+  animation: floatSoft 4.5s ease-in-out infinite;
+}
+
+.animate-rain {
+  animation: rainDrop 1.6s linear infinite;
+}
+
+/* Custom Range Slider for Yearly Timeline */
+input[type="range"].climate-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].climate-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #dfecc6 0%, #8d9a76 50%, #485c11 100%);
+}
+
+input[type="range"].climate-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #485c11;
+  box-shadow: 0 4px 12px rgba(20, 35, 16, 0.24);
+  margin-top: -8px;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].climate-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}

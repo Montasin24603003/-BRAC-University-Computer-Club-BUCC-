@@ -28,11 +28,13 @@ import {
   CustomMapPoint,
   LiveWeatherTelemetry,
 } from '../types/agri';
+import { SoilTelemetry } from '../services/soilApi';
 
 interface TelemetryPanelProps {
   region: BangladeshRegion | null;
   customPoint: CustomMapPoint | null;
   telemetry: LiveWeatherTelemetry | null;
+  soil?: SoilTelemetry | null;
   advisory: AgriAdvisory | null;
   loading: boolean;
   error: string | null;
@@ -43,6 +45,7 @@ export function TelemetryPanel({
   region,
   customPoint,
   telemetry,
+  soil,
   advisory,
   loading,
   error,
@@ -144,6 +147,10 @@ export function TelemetryPanel({
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {telemetry.weatherLabel} · Elev. {telemetry.elevation}m · Updated {telemetry.fetchedAt}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Source: {telemetry.source ?? 'Open-Meteo Forecast'}
+                  {soil ? ` · Soil: ${soil.source} (pH ${soil.ph}, ${soil.textureClass})` : ''}
                 </p>
               </div>
               <div

@@ -4,7 +4,8 @@ import { PageHeader } from '../components/PageHeader';
 import { BangladeshMap } from '../components/BangladeshMap';
 import { TelemetryPanel } from '../components/TelemetryPanel';
 import { BANGLADESH_REGIONS, POPULAR_CROPS } from '../data/bangladeshRegions';
-import { fetchAllRegionsQuickWeather, fetchPointTelemetry, reverseGeocodePoint } from '../services/weatherApi';
+import { fetchAllRegionsQuickWeather, fetchPointTelemetry, getSamplePointTelemetry, reverseGeocodePoint } from '../services/weatherApi';
+import { fetchSoilTelemetry, SoilTelemetry } from '../services/soilApi';
 import { generateAgriAdvisory } from '../services/agriAdvisor';
 import {
   BangladeshRegion,
@@ -52,6 +53,7 @@ export function MapPage() {
 
   const [quickWeather, setQuickWeather] = useState<Record<string, RegionQuickWeather>>({});
   const [telemetry, setTelemetry] = useState<LiveWeatherTelemetry | null>(null);
+  const [soilTelemetry, setSoilTelemetry] = useState<SoilTelemetry | null>(null);
   const [loadingTelemetry, setLoadingTelemetry] = useState(true);
   const [telemetryError, setTelemetryError] = useState<string | null>(null);
 
@@ -79,21 +81,30 @@ export function MapPage() {
     };
   }, []);
 
-  const loadTelemetry = useCallback(async (lat: number, lng: number) => {
+  const loadTelemetry = useCallback(async (lat: number, lng: number, reg?: BangladeshRegion | null) => {
     setLoadingTelemetry(true);
     setTelemetryError(null);
+    const soilPromise = fetchSoilTelemetry(lat, lng, reg);
     try {
-      setTelemetry(await fetchPointTelemetry(lat, lng));
+      const [weatherData, soilData] = await Promise.all([fetchPointTelemetry(lat, lng), soilPromise]);
+      setTelemetry(weatherData);
+      setSoilTelemetry(soilData);
     } catch (err) {
-      setTelemetryError(err instanceof Error ? err.message : 'Could not load weather data. Check your internet connection.');
+      setTelemetryError(
+        err instanceof Error
+          ? `${err.message} — Showing offline sample baseline.`
+          : 'No live connection — showing offline sample baseline.'
+      );
+      setTelemetry(getSamplePointTelemetry(lat, lng));
+      setSoilTelemetry(await soilPromise);
     } finally {
       setLoadingTelemetry(false);
     }
   }, []);
 
   useEffect(() => {
-    if (selectedRegion) loadTelemetry(selectedRegion.lat, selectedRegion.lng);
-    else if (customPoint) loadTelemetry(customPoint.lat, customPoint.lng);
+    if (selectedRegion) loadTelemetry(selectedRegion.lat, selectedRegion.lng, selectedRegion);
+    else if (customPoint) loadTelemetry(customPoint.lat, customPoint.lng, null);
   }, [selectedRegion, customPoint?.lat, customPoint?.lng, loadTelemetry]);
 
   const handleSelectRegion = useCallback((region: BangladeshRegion) => {
@@ -203,6 +214,7 @@ export function MapPage() {
                 region={selectedRegion}
                 customPoint={customPoint}
                 telemetry={telemetry}
+                soil={soilTelemetry}
                 advisory={advisory}
                 loading={loadingTelemetry}
                 error={telemetryError}

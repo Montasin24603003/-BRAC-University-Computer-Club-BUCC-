@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Sprout, Menu, X, Radio } from 'lucide-react';
+import { Sprout, Menu, X, Globe, ChevronDown, LayoutDashboard } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/rice-doctor', label: 'Rice Doctor' },
-  { to: '/surveillance', label: 'Pest Watch' },
   { to: '/farm-map', label: 'Farm Map' },
-  { to: '/calendar', label: 'Crop Calendar' },
+  { to: '/calendar', label: 'Calendar' },
   { to: '/crop-care', label: 'Crop Care' },
-  { to: '/rivers', label: 'River Watch' },
-  { to: '/alerts', label: 'Alerts' },
-  { to: '/simulator', label: 'Simulator' },
-  { to: '/planner', label: 'My Planner' },
+  { to: '/rivers', label: 'Rivers' },
+  { to: '/simulator', label: 'Fertilizer' },
+  { to: '/biotech', label: 'Biotech' },
+  { to: '/microfinance', label: 'Finance' },
+  { to: '/planner', label: 'Planner' },
   { to: '/contact', label: 'Contact' },
+  { to: '/amar-krishi-kendro', label: 'আমার কৃষি কেন্দ্র' },
 ];
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { lang, toggleLang } = useLanguage();
+  const mainLinks = NAV_LINKS.slice(0, 4);
+  const moreLinks = NAV_LINKS.slice(4);
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -36,7 +41,7 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-3 text-[10px] font-semibold tracking-wide xl:flex 2xl:gap-4 2xl:text-[11px]">
-          {NAV_LINKS.map((l) => (
+          {mainLinks.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
@@ -52,21 +57,29 @@ export function Navbar() {
               {l.label}
             </NavLink>
           ))}
+          <details className="group relative">
+            <summary className="flex cursor-pointer list-none items-center gap-1 py-2 text-slate-500 hover:text-[#141A17]">{lang === 'bn' ? 'আরও' : 'More'} <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" /></summary>
+            <div className="absolute right-0 top-full mt-2 grid min-w-52 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+              {moreLinks.map((l) => <NavLink key={l.to} to={l.to} className={({isActive}) => `rounded-xl px-3 py-2.5 text-xs font-semibold ${isActive ? 'bg-emerald-100 text-emerald-900' : 'text-slate-600 hover:bg-slate-50'}`}>{l.to === '/amar-krishi-kendro' && <LayoutDashboard className="mr-2 inline h-3.5 w-3.5"/>}{l.label}</NavLink>)}
+            </div>
+          </details>
         </nav>
 
-        <div className="flex items-center gap-3">
-          <Link
-            to="/alerts"
-            className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 2xl:inline-flex"
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label="Switch language between English and Bangla"
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-[#142b1e] transition hover:border-emerald-600"
           >
-            <Radio className="h-3 w-3 animate-pulse" />
-            Live Updates
-          </Link>
+            <Globe className="h-3 w-3 text-emerald-700" />
+            <span>{lang === 'en' ? 'বাংলা' : 'EN'}</span>
+          </button>
           <Link
             to="/planner"
-            className="hidden rounded-full bg-[#173e2a] px-4 py-2.5 text-[10px] font-bold text-white transition-all hover:bg-emerald-800 sm:inline-block"
+            className="hidden rounded-full bg-[#173e2a] px-4 py-2 text-[10px] font-bold text-white transition-all hover:bg-emerald-800 sm:inline-block"
           >
-            My field plan
+            {lang === 'bn' ? 'আমার পরিকল্পনা' : 'My field plan'}
           </Link>
           <button
             onClick={() => setOpen((v) => !v)}

@@ -1,40 +1,30 @@
-# KrishokBondhu AI — কৃষক বন্ধু AI
+# KrishokBondhu AI (কৃষক বন্ধু AI) — Bangladesh Precision Agriculture
 
-KrishokBondhu is a Bangladesh-focused farm companion for rice field reporting, crop calendars, weather-aware planning, river and disaster monitoring, and farm input estimation.
+A farmer-friendly, responsive web platform for Bangladesh agriculture covering **field weather & soil suitability, 3D crop growth models, fertilizer planning, river & disaster alerts, crop care, biotechnology education, and microfinance budgeting**.
 
-## Start locally
+## Connected Public APIs (Keyless, Client-Side)
+
+All currently connected data sources are public, keyless endpoints — **no API keys or secrets are stored in browser code**:
+
+| Feature | API / Data Source | Fallback Behavior |
+|---|---|---|
+| Weather, Soil Moisture, ET₀ & 7-Day Forecast | `https://api.open-meteo.com/v1/forecast` | Falls back to a labeled offline sample baseline |
+| Air Quality (US AQI, PM2.5) | `https://air-quality-api.open-meteo.com/v1/air-quality` | Gracefully omitted if unavailable |
+| Topsoil Properties (pH, Organic Carbon, Clay/Sand) | `https://rest.isric.org/soilgrids/v2.0/properties/query` | Falls back to Bangladesh regional AEZ baseline |
+| River Discharge & 14-Day Flood Forecast | `https://flood-api.open-meteo.com/v1/flood` | Displays station loading/unavailable state |
+| Reverse Geocoding & Map Tiles | OpenStreetMap Nominatim, OSM Tiles, Esri World Imagery | Falls back to GPS coordinate label |
+
+> **Future Backend / Private API Keys**: If you later integrate private APIs (e.g., paid satellite imagery or ML disease inference), keep those API keys on a server-side proxy (Node/FastAPI/Cloud Functions) and never place private keys in `VITE_*` client environment variables.
+
+## Running Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Run these commands from this project folder, where `package.json` is located.
+Build for production:
 
-## Rice Doctor and pest watch
-
-- Create a rice field report with up to five photos, division, district, crop stage, observed symptoms, and nearby weather context.
-- Reports and photos are stored in this browser using IndexedDB. This frontend does not upload reports to a shared server.
-- The Pest Watch dashboard groups only the reports saved on this device. It is not a national outbreak dashboard.
-- No image diagnosis model is bundled. When no model endpoint is configured, the app says so and links farmers to the official BRRI Rice Solution service: <https://ricesolution.brri.gov.bd/>.
-
-To connect a hosted model, set `VITE_RICE_DIAGNOSIS_API_URL` to a trusted HTTPS endpoint that accepts multipart fields `photos` (repeated), `division`, `district`, `cropStage`, `symptoms`, and optional JSON `weather`. It should return:
-
-```json
-{
-  "issue": "Possible issue name",
-  "confidence": 0.82,
-  "actions": ["Conservative scouting or management action"]
-}
+```bash
+npm run build
 ```
-
-Keep model credentials on the server; Vite environment variables are exposed to the browser. Treat the model response as a possible match, not a confirmed diagnosis. Connect only an evaluated rice-specific model and route uncertain or severe cases to local agricultural extension support.
-
-## Other tools
-
-- Interactive farm suitability map and weather/soil telemetry for Bangladesh hubs.
-- Month-by-month crop calendar and searchable crop care guide.
-- Personal field task planner saved locally in the browser.
-- River flow outlooks, indicative weather and flood alerts, and crop/fertilizer scenario simulator.
-
-Weather, soil, and river data are fetched client-side from public APIs. Outputs are estimates and should be checked against field observations and local Department of Agricultural Extension advice.
