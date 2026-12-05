@@ -89,13 +89,16 @@ export function HeroSplit() {
                   {t('Every field has a story.', 'প্রতিটি মাঠের জন্য সঠিক তথ্য।')}
                 </p>
               </div>
-              <a
-                href="#quick-tour"
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('quick-tour')?.scrollIntoView({ behavior: 'smooth' })
+                }
                 aria-label={t('Scroll to feature slider', 'ফিচার স্লাইডারে যান')}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 backdrop-blur transition hover:bg-white/20"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 backdrop-blur transition hover:bg-white/20"
               >
                 <ArrowDown className="h-4 w-4" />
-              </a>
+              </button>
             </div>
           </div>
 

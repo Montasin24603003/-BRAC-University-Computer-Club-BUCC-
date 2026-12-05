@@ -374,12 +374,12 @@ export function HomePage() {
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700">
-              {t('3D Crop Visualizer', 'ত্রিমাত্রিক (3D) ফসল মডেল')}
+              {t('3D Crop Visualizer · 36 Local Crops', 'ত্রিমাত্রিক (3D) ফসল মডেল · ৩৬টি দেশীয় ফসল')}
             </p>
             <h2 className="mt-1 text-2xl font-extrabold text-[#142b1e] sm:text-3xl">
               {t(
-                'Inspect Bangladesh crops in 3D across growth stages',
-                'বৃদ্ধির ৪টি ধাপে ফসলের ত্রিমাত্রিক (3D) মডেল ঘুরিয়ে দেখুন'
+                'Inspect 36 Bangladesh crops in 3D across growth stages',
+                'বৃদ্ধির ৪টি ধাপে ৩৬টি ফসলের ত্রিমাত্রিক (3D) মডেল ঘুরিয়ে দেখুন'
               )}
             </h2>
           </div>

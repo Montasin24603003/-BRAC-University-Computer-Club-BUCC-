@@ -77,7 +77,7 @@ export function CapabilitiesSection() {
                 Zone intelligence — designed as a modular frontend ready for your future backend.
               </p>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="shrink-0 rounded-sm bg-[#141A17] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#2a3630]"
               >
                 Live Map
@@ -107,7 +107,7 @@ export function CapabilitiesSection() {
                 </p>
               </div>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[#141A17] hover:text-[#D99B00]"
               >
                 Inspect live data <ArrowRight className="h-3 w-3" />
@@ -133,7 +133,7 @@ export function CapabilitiesSection() {
                 </p>
               </div>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[#141A17] hover:text-[#D99B00]"
               >
                 View crop scores <ArrowRight className="h-3 w-3" />
@@ -152,7 +152,7 @@ export function CapabilitiesSection() {
                 </p>
               </div>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[#141A17] hover:text-[#D99B00]"
               >
                 Open satellite <ArrowRight className="h-3 w-3" />
@@ -178,7 +178,7 @@ export function CapabilitiesSection() {
                 </p>
               </div>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[#141A17] hover:text-[#D99B00]"
               >
                 Check alerts <ArrowRight className="h-3 w-3" />
@@ -211,7 +211,7 @@ export function CapabilitiesSection() {
             farming in Bangladesh today
           </h2>
           <a
-            href="#bangladesh-map"
+            href="#/map"
             className="mt-6 inline-flex items-center gap-2 rounded-sm bg-[#F4C430] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#141A17] shadow-lg transition-all hover:bg-[#ffd24d]"
           >
             Launch Live Map
@@ -235,7 +235,7 @@ export function CapabilitiesSection() {
                 wetlands of Sunamganj, precision weather telemetry adapts to every terrain.
               </p>
               <a
-                href="#bangladesh-map"
+                href="#/map"
                 className="mt-6 inline-block rounded-sm bg-[#141A17] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#2a3630]"
               >
                 Explore Zones

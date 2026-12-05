@@ -142,7 +142,7 @@ const SLIDES: SlideItem[] = [
     secondaryTo: '/planner',
     secondaryEn: 'Save to Field Checklist',
     secondaryBn: 'কাজের তালিকায় রাখুন',
-    image: 'https://images.unsplash.com/photo-1499529112087-3cb3b73ceafb?auto=format&fit=crop&w=1200&q=85',
+    image: '/assets/soil-farmer.jpg',
     statLabelEn: 'Modelled Crops',
     statLabelBn: 'অন্তর্ভুক্ত ফসল',
     statValueEn: '9 Major BD Crops',
@@ -280,6 +280,7 @@ export function FeatureSlider() {
 
   return (
     <section
+      id="quick-tour"
       aria-label={t('Platform feature tour', 'প্ল্যাটফর্মের প্রধান সেবাসমূহ')}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -295,7 +296,7 @@ export function FeatureSlider() {
         }
         touchStartX.current = null;
       }}
-      className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-12 sm:px-6 lg:px-8"
     >
       <div className="overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-xl shadow-emerald-950/[0.06]">
         {/* Top Quick-Jump Slider Tabs */}

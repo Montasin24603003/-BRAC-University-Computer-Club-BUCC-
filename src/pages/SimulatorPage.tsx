@@ -101,7 +101,7 @@ export function SimulatorPage() {
           'Estimate Urea, TSP/DAP, MoP and Gypsum needs by crop, plot size, Bangladesh district and growth stage — with transparent assumptions.',
           'ফসল, জমির পরিমাণ, জেলা ও বৃদ্ধির ধাপ অনুযায়ী ইউরিয়া, টিএসপি/ডিএপি, এমওপি ও জিপসাম সারের আনুমানিক হিসাব করুন।'
         )}
-        image="https://images.unsplash.com/photo-1499529112087-3cb3b73ceafb?auto=format&fit=crop&w=1800&q=85"
+        image="/assets/soil-farmer.jpg"
       />
 
       <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
