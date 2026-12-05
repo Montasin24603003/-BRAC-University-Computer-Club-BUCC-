@@ -29,6 +29,7 @@ import {
   LiveWeatherTelemetry,
 } from '../types/agri';
 import { SoilTelemetry } from '../services/soilApi';
+import { useLanguage } from '../context/LanguageContext';
 
 interface TelemetryPanelProps {
   region: BangladeshRegion | null;
@@ -51,17 +52,23 @@ export function TelemetryPanel({
   error,
   onRefresh,
 }: TelemetryPanelProps) {
+  const { bn, t } = useLanguage();
+
   const title = region
-    ? region.name
+    ? bn
+      ? region.bnName
+      : region.name
     : customPoint
     ? customPoint.placeName
-    : 'Select a Region';
+    : t('Select a Region', 'একটি অঞ্চল বেছে নিন');
 
   const subtitle = region
-    ? `${region.bnName} · ${region.division} Division`
+    ? bn
+      ? `${region.name} · ${region.division} বিভাগ`
+      : `${region.bnName} · ${region.division} Division`
     : customPoint
-    ? `Custom GPS Pin · ${customPoint.lat.toFixed(4)}°N, ${customPoint.lng.toFixed(4)}°E`
-    : 'Tap anywhere on the Bangladesh map';
+    ? `${t('Custom GPS Pin', 'কাস্টম জিপিএস পিন')} · ${customPoint.lat.toFixed(4)}°N, ${customPoint.lng.toFixed(4)}°E`
+    : t('Tap anywhere on the Bangladesh map', 'বাংলাদেশের মানচিত্রে যেকোনো স্থানে ক্লিক করুন');
 
   const scoreColor =
     (advisory?.overallScore ?? 0) >= 80
@@ -78,48 +85,49 @@ export function TelemetryPanel({
       : 'bg-emerald-50 text-emerald-900 border-emerald-200';
 
   return (
-    <div className="flex h-[680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="flex h-[680px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       {/* Header */}
       <div className="border-b border-slate-200 bg-[#F7F8F5] px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-[#D99B00]" />
-              <h3 className="text-lg font-bold text-[#141A17] leading-tight">{title}</h3>
+              <h3 className="text-lg font-bold leading-tight text-[#141A17]">{title}</h3>
             </div>
             <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
           </div>
           <button
+            type="button"
             onClick={onRefresh}
             disabled={loading}
-            title="Refresh live Open-Meteo data"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#141A17] hover:text-[#141A17] disabled:opacity-50"
+            title={t('Refresh live data', 'তথ্য হালনাগাদ করুন')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#141A17] hover:text-[#141A17] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
+            <span>{t('Sync', 'হালনাগাদ')}</span>
           </button>
         </div>
 
         {region && (
           <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-            <span className="rounded bg-white px-2 py-0.5 font-medium text-slate-700 border border-slate-200">
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-700">
               {region.aez}
             </span>
-            <span className="rounded bg-[#F4C430]/25 px-2 py-0.5 font-semibold text-[#141A17]">
-              Risk: {region.climateRisk}
+            <span className="rounded-md bg-[#F4C430]/25 px-2 py-0.5 font-semibold text-[#141A17]">
+              {t('Risk:', 'ঝুঁকি:')} {region.climateRisk}
             </span>
-            <span className="rounded bg-slate-200/70 px-2 py-0.5 text-slate-700">
-              pH {region.soilPh}
+            <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-slate-700">
+              pH {soil ? soil.ph : region.soilPh}
             </span>
           </div>
         )}
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-5">
+      <div className="flex-1 space-y-5 overflow-y-auto p-5">
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
-            <p className="font-semibold">Live API Warning</p>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <p className="font-semibold">{t('Connection Notice', 'সংযোগ বার্তা')}</p>
             <p className="mt-1 opacity-90">{error}</p>
           </div>
         )}
@@ -128,10 +136,7 @@ export function TelemetryPanel({
           <div className="flex h-64 flex-col items-center justify-center gap-3 text-slate-500">
             <RefreshCw className="h-7 w-7 animate-spin text-[#D99B00]" />
             <p className="text-sm font-semibold text-[#141A17]">
-              Fetching live weather & soil telemetry…
-            </p>
-            <p className="text-xs text-slate-500">
-              Connecting to Open-Meteo Forecast & Air Quality API
+              {t('Fetching live weather & soil telemetry…', 'লাইভ আবহাওয়া ও মাটির তথ্য লোড হচ্ছে…')}
             </p>
           </div>
         ) : telemetry && advisory ? (
@@ -140,27 +145,25 @@ export function TelemetryPanel({
             <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F7F8F5] p-4">
               <div>
                 <span className="inline-block rounded-sm bg-[#F4C430] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#141A17]">
-                  {advisory.activeSeason} Season
+                  {advisory.activeSeason} {t('Season', 'মৌসুম')}
                 </span>
                 <p className="mt-1.5 text-sm font-bold text-[#141A17]">
-                  {advisory.rating} Farming Conditions
+                  {advisory.rating} {t('Farming Conditions', 'চাষাবাদ পরিবেশ')}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {telemetry.weatherLabel} · Elev. {telemetry.elevation}m · Updated {telemetry.fetchedAt}
+                  {telemetry.weatherLabel} · {t('Elev.', 'উচ্চতা')} {telemetry.elevation}m · {telemetry.fetchedAt}
                 </p>
                 <p className="mt-1 text-[10px] text-slate-400">
-                  Source: {telemetry.source ?? 'Open-Meteo Forecast'}
-                  {soil ? ` · Soil: ${soil.source} (pH ${soil.ph}, ${soil.textureClass})` : ''}
+                  {t('Source:', 'উৎস:')} {telemetry.source ?? 'Open-Meteo'}
+                  {soil ? ` · ${soil.textureClass} (pH ${soil.ph})` : ''}
                 </p>
               </div>
               <div
                 className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full border-2 ${scoreColor}`}
               >
-                <span className="text-xl font-extrabold leading-none">
-                  {advisory.overallScore}
-                </span>
+                <span className="text-xl font-extrabold leading-none">{advisory.overallScore}</span>
                 <span className="text-[9px] font-bold uppercase tracking-wider opacity-85">
-                  Score
+                  {t('Score', 'স্কোর')}
                 </span>
               </div>
             </div>
@@ -169,25 +172,25 @@ export function TelemetryPanel({
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
               <MetricTile
                 icon={<Thermometer className="h-4 w-4 text-amber-600" />}
-                label="Air Temp"
+                label={t('Air Temp', 'তাপমাত্রা')}
                 value={`${telemetry.temperature}°C`}
-                sub={`Feels ${telemetry.apparentTemperature}°C`}
+                sub={`${t('Feels', 'অনুভূত')} ${telemetry.apparentTemperature}°C`}
               />
               <MetricTile
                 icon={<Droplets className="h-4 w-4 text-sky-600" />}
-                label="Humidity"
+                label={t('Humidity', 'আর্দ্রতা')}
                 value={`${telemetry.humidity}%`}
-                sub={`Rain ${telemetry.precipitation} mm`}
+                sub={`${t('Rain', 'বৃষ্টি')} ${telemetry.precipitation} mm`}
               />
               <MetricTile
                 icon={<Layers className="h-4 w-4 text-emerald-700" />}
-                label="Soil Moisture"
+                label={t('Soil Moisture', 'মাটির আর্দ্রতা')}
                 value={`${Math.round(telemetry.soilMoisture * 100)}%`}
-                sub={`Soil ${telemetry.soilTemp0cm}°C`}
+                sub={`${t('Soil', 'মাটি')} ${telemetry.soilTemp0cm}°C`}
               />
               <MetricTile
                 icon={<Sun className="h-4 w-4 text-orange-500" />}
-                label="ET₀ Evap"
+                label={t('ET₀ Evap', 'বাষ্পীভবন')}
                 value={`${telemetry.evapotranspiration} mm`}
                 sub={`UV ${telemetry.uvIndex}`}
               />
@@ -197,7 +200,7 @@ export function TelemetryPanel({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F7F8F5] px-3.5 py-2.5 text-xs text-slate-600">
               <span className="flex items-center gap-1.5">
                 <Wind className="h-3.5 w-3.5 text-slate-400" />
-                Wind: <strong className="text-[#141A17]">{telemetry.windSpeed} km/h</strong>
+                {t('Wind:', 'বাতাস:')} <strong className="text-[#141A17]">{telemetry.windSpeed} km/h</strong>
               </span>
               <span className="flex items-center gap-1.5">
                 <Activity className="h-3.5 w-3.5 text-slate-400" />
@@ -208,18 +211,18 @@ export function TelemetryPanel({
               </span>
               <span className="flex items-center gap-1.5">
                 <CloudRain className="h-3.5 w-3.5 text-slate-400" />
-                Cloud: <strong className="text-[#141A17]">{telemetry.cloudCover}%</strong>
+                {t('Cloud:', 'মেঘ:')} <strong className="text-[#141A17]">{telemetry.cloudCover}%</strong>
               </span>
             </div>
 
             {/* AI Irrigation & Pest Risk */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3.5">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-800">
-                    <Droplets className="h-3.5 w-3.5" /> Irrigation AI
+                    <Droplets className="h-3.5 w-3.5" /> {t('Irrigation', 'সেচ পরামর্শ')}
                   </span>
-                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-sky-800 border border-sky-200">
+                  <span className="rounded border border-sky-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-sky-800">
                     {advisory.irrigationAdvice.level}
                   </span>
                 </div>
@@ -228,13 +231,13 @@ export function TelemetryPanel({
                 </p>
               </div>
 
-              <div className={`rounded-lg border p-3.5 ${pestBadgeStyle}`}>
+              <div className={`rounded-xl border p-3.5 ${pestBadgeStyle}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Pest & Disease
+                    <AlertTriangle className="h-3.5 w-3.5" /> {t('Pest & Disease', 'পোকা ও রোগ')}
                   </span>
                   <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-bold">
-                    {advisory.pestRisk.level} Risk
+                    {advisory.pestRisk.level}
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed opacity-90">
@@ -248,9 +251,11 @@ export function TelemetryPanel({
               <div className="mb-2.5 flex items-center justify-between">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#141A17]">
                   <Sprout className="h-4 w-4 text-emerald-700" />
-                  Crop Cultivation Suitability
+                  {t('Crop Cultivation Suitability', 'ফসল চাষের উপযোগিতা')}
                 </h4>
-                <span className="text-[11px] text-slate-500">Live Weather Match</span>
+                <span className="text-[11px] text-slate-500">
+                  {t('Live Estimate', 'আনুমানিক ম্যাচ')}
+                </span>
               </div>
               <div className="space-y-2.5">
                 {advisory.cropRecommendations.slice(0, 5).map((crop) => {
@@ -266,9 +271,7 @@ export function TelemetryPanel({
                       className="rounded-lg border border-slate-200 bg-[#F7F8F5]/70 p-3"
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#141A17]">
-                          {crop.cropName}
-                        </span>
+                        <span className="font-bold text-[#141A17]">{crop.cropName}</span>
                         <span className="font-bold text-slate-700">
                           {crop.score}% ·{' '}
                           <span
@@ -301,11 +304,9 @@ export function TelemetryPanel({
             <div className="rounded-xl border border-slate-200 bg-[#F7F8F5] p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#141A17]">
-                  7-Day Temp (°C) & Rainfall (mm)
+                  {t('7-Day Temp (°C) & Rainfall (mm)', '৭ দিনের তাপমাত্রা (°C) ও বৃষ্টিপাত (মিমি)')}
                 </h4>
-                <span className="text-[10px] font-medium text-slate-500">
-                  Open-Meteo Forecast
-                </span>
+                <span className="text-[10px] font-medium text-slate-500">Open-Meteo</span>
               </div>
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -372,12 +373,12 @@ export function TelemetryPanel({
             <div className="rounded-xl border border-slate-200 bg-[#F7F8F5] p-4">
               <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#141A17]">
                 <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                Precision Field Insights
+                {t('Precision Field Insights', 'মাঠের বিশেষ পরামর্শ')}
               </h4>
               {region && (
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  <strong className="text-[#141A17]">Soil Profile:</strong> {region.soilType} ·{' '}
-                  <strong className="text-[#141A17]">Irrigation:</strong> {region.irrigationType}
+                  <strong className="text-[#141A17]">{t('Soil Profile:', 'মাটির ধরন:')}</strong> {region.soilType} ·{' '}
+                  <strong className="text-[#141A17]">{t('Irrigation:', 'সেচ ব্যবস্থা:')}</strong> {region.irrigationType}
                 </p>
               )}
               <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">

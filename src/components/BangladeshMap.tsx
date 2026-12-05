@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { RotateCcw } from 'lucide-react';
 import { BANGLADESH_BOUNDS } from '../data/bangladeshRegions';
 import { createBangladeshMap, createTileLayer } from '../lib/mapUtils';
+import { useLanguage } from '../context/LanguageContext';
 import {
   BangladeshRegion,
   CustomMapPoint,
@@ -64,6 +65,7 @@ export function BangladeshMap({
   onSelectRegion,
   onMapClick,
 }: BangladeshMapProps) {
+  const { bn, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -91,6 +93,8 @@ export function BangladeshMap({
     mapRef.current = map;
 
     return () => {
+      map.stop();
+      map.off();
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
@@ -199,12 +203,16 @@ export function BangladeshMap({
   }, [regions, quickWeather, selectedRegion, layerMode, onSelectRegion]);
 
   // Pan gently when a region is selected
+  const initialMountRef = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedRegion) return;
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      return;
+    }
     map.panTo([selectedRegion.lat, selectedRegion.lng], {
-      animate: true,
-      duration: 0.5,
+      animate: false,
     });
   }, [selectedRegion]);
 
@@ -264,70 +272,73 @@ export function BangladeshMap({
         className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#141A17] shadow-md backdrop-blur-md transition-colors hover:bg-[#F4C430]"
       >
         <RotateCcw className="h-3.5 w-3.5" />
-        <span>Reset BD View</span>
+        <span>{t('Reset BD View', 'পুরো মানচিত্র')}</span>
       </button>
 
       {/* Clean White Floating Legend */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-[400] max-w-[270px] rounded-lg border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-[11px] shadow-md backdrop-blur-md">
+      <div className="pointer-events-none absolute bottom-4 left-4 z-[400] max-w-[280px] rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-[11px] shadow-md backdrop-blur-md">
         <p className="font-bold uppercase tracking-wider text-[#141A17]">
           {layerMode === 'suitability'
-            ? 'Farming Suitability'
+            ? t('Farming Suitability', 'চাষাবাদ উপযোগিতা')
             : layerMode === 'weather'
-            ? 'Live Temperature'
-            : 'Agro-Climate Risk'}
+            ? t('Live Temperature', 'বর্তমান তাপমাত্রা')
+            : t('Agro-Climate Risk', 'কৃষি-জলবায়ু ঝুঁকি')}
         </p>
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-slate-600">
           {layerMode === 'suitability' && (
             <>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> 80%+ Optimal
+                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> {bn ? '৮০%+ উত্তম' : '80%+ Optimal'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> 65–79% Good
+                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> {bn ? '৬৫–৭৯% ভালো' : '65–79% Good'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-rose-600" /> &lt;65% Stress
+                <i className="h-2.5 w-2.5 rounded-full bg-rose-600" /> {bn ? '<৬৫% ঝুঁকি' : '<65% Stress'}
               </span>
             </>
           )}
           {layerMode === 'weather' && (
             <>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-sky-600" /> &lt;20°C Cool
+                <i className="h-2.5 w-2.5 rounded-full bg-sky-600" /> &lt;20°C
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> 20–27°C Ideal
+                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> 20–27°C
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> 28–32°C Warm
+                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> 28–32°C
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-red-600" /> 33°C+ Hot
+                <i className="h-2.5 w-2.5 rounded-full bg-red-600" /> 33°C+
               </span>
             </>
           )}
           {layerMode === 'cultivation' && (
             <>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> Moderate
+                <i className="h-2.5 w-2.5 rounded-full bg-emerald-700" /> {bn ? 'স্বাভাবিক' : 'Moderate'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> Drought
+                <i className="h-2.5 w-2.5 rounded-full bg-amber-600" /> {bn ? 'খরা' : 'Drought'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-sky-600" /> Flash Flood
+                <i className="h-2.5 w-2.5 rounded-full bg-sky-600" /> {bn ? 'আকস্মিক বন্যা' : 'Flash Flood'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-violet-600" /> Salinity
+                <i className="h-2.5 w-2.5 rounded-full bg-violet-600" /> {bn ? 'লবণাক্ততা' : 'Salinity'}
               </span>
               <span className="flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Cyclone
+                <i className="h-2.5 w-2.5 rounded-full bg-rose-600" /> {bn ? 'ঘূর্ণিঝড়' : 'Cyclone'}
               </span>
             </>
           )}
         </div>
         <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[10px] text-slate-500">
-          Click any district badge or tap anywhere in Bangladesh for live GPS soil & weather analysis.
+          {t(
+            'Click any district badge or tap anywhere in Bangladesh for live GPS soil & weather analysis.',
+            'যেকোনো জেলা ব্যাজে বা মানচিত্রের যেকোনো স্থানে ক্লিক করে লাইভ মাটি ও আবহাওয়ার তথ্য দেখুন।'
+          )}
         </p>
       </div>
     </div>

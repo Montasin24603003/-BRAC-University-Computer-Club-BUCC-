@@ -35,9 +35,22 @@ function getInitialPage(embedded = false): PageId {
   return 'home';
 }
 
-export function App({ embedded = false }: { embedded?: boolean } = {}) {
+export function App({
+  embedded = false,
+  externalLang,
+  onExternalLangChange,
+}: {
+  embedded?: boolean;
+  externalLang?: Lang;
+  onExternalLangChange?: (lang: Lang) => void;
+} = {}) {
   const [activePage, setActivePage] = useState<PageId>(() => getInitialPage(embedded));
-  const [lang, setLang] = useState<Lang>('bn');
+  const [internalLang, setInternalLang] = useState<Lang>(externalLang ?? 'bn');
+  const lang = externalLang ?? internalLang;
+  const setLang = (next: Lang) => {
+    setInternalLang(next);
+    onExternalLangChange?.(next);
+  };
   const [year, setYear] = useState<number>(2026);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [selectedDivisionId, setSelectedDivisionId] = useState<DivisionId>('dhaka');
